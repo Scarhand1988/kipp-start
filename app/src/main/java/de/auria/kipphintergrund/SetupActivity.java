@@ -51,6 +51,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
     private SeekBar vertical;
     private SeekBar magnification;
     private Switch effect;
+    private TextView applyHint;
     private SeekBar blur;
     private TextView blurLabel;
     private float blurStrength;
@@ -290,7 +291,14 @@ public final class SetupActivity extends Activity implements android.hardware.Se
     private void buildTiltPanel(LinearLayout p) {
         effect = copperSwitch();
         effect.setChecked(preferences.getBoolean(PhotoStore.ENABLED, true));
-        effect.setOnCheckedChangeListener((view, checked) -> preferences.edit().putBoolean(PhotoStore.ENABLED, checked).apply());
+        effect.setOnCheckedChangeListener((view, checked) -> {
+            preferences.edit().putBoolean(PhotoStore.ENABLED, checked).apply();
+            // 0.46: Live-Vorschau sofort an-/abschalten, nicht erst beim nächsten Öffnen
+            updateSensor();
+        });
+        // 0.46: Hinweis, wenn das Foto gewählt, der Kipp-Hintergrund aber nicht als Hintergrund gesetzt ist
+        applyHint = link("Noch nicht als Hintergrund aktiv – jetzt festlegen ›", this::openPreview);
+        p.addView(applyHint);
         p.addView(row("Kipp-Effekt an", "Aus = das Bild steht still und scharf wie ein normaler Hintergrund.", effect));
 
         // Unschärfe beim Kippen: Regler von „aus“ bis „stark“, Live-Vorschau oben zeigt volle Neigung
@@ -405,6 +413,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
         choose = new Button(this); // unsichtbarer Halter für den alten Ablauf; bedient wird über den großen Knopf unten
         preview = new Button(this);
         adjust = new Button(this);
+        p.addView(link("Anderes Foto wählen", () -> { if (!reading) chooseImage(); }));
         p.addView(link("Android-Vorschau öffnen und anwenden", this::openPreview));
         cropOptions = new LinearLayout(this);
         cropOptions.setOrientation(LinearLayout.VERTICAL);
@@ -449,6 +458,10 @@ public final class SetupActivity extends Activity implements android.hardware.Se
                     android.widget.Toast.makeText(this, "Android konnte die Auswahl nicht öffnen.", android.widget.Toast.LENGTH_SHORT).show();
                 }
             });
+        } else if (hasPhoto()) {
+            // 0.46: Mit Foto unten speichern und anwenden; ein anderes Foto gibt es über die Zeile im Reiter
+            primary.setText(wallpaperActive() ? "Speichern" : "Speichern und als Hintergrund festlegen");
+            primary.setOnClickListener(v -> { saveCrop(); save(); });
         } else {
             primary.setText("Foto wählen");
             primary.setOnClickListener(v -> { if (!reading) chooseImage(); });
@@ -459,6 +472,17 @@ public final class SetupActivity extends Activity implements android.hardware.Se
     private void save() {
         preferences.edit().commit();
         launcherPrefs.edit().commit();
+        // 0.46: Ohne Foto oder ohne aktiven Kipp-Hintergrund passiert sonst auf dem Startbildschirm nichts
+        if (!hasPhoto()) {
+            android.widget.Toast.makeText(this, "Gespeichert. Wähle jetzt noch dein Foto.", android.widget.Toast.LENGTH_LONG).show();
+            selectTab(TAB_PHOTO);
+            return;
+        }
+        if (!wallpaperActive()) {
+            android.widget.Toast.makeText(this, "Gespeichert. Tippe jetzt auf „Hintergrund festlegen“.", android.widget.Toast.LENGTH_LONG).show();
+            openPreview();
+            return;
+        }
         android.widget.Toast.makeText(this, "Gespeichert", android.widget.Toast.LENGTH_SHORT).show();
         finish();
     }
@@ -717,6 +741,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
         adjust.setEnabled(thumbnail != null);
         status.setText(thumbnail == null ? "Wähle dein bisheriges Hintergrundbild."
                 : "Bild geladen. Verschiebe den Ausschnitt im Vorschaubild mit einem Finger, zoome mit zwei Fingern.");
+        refreshApplyState();
     }
 
     /** Ausschnitt wurde im Vorschaubild mit dem Finger geändert: Regler nachziehen, verzögert speichern. */
@@ -830,20 +855,56 @@ public final class SetupActivity extends Activity implements android.hardware.Se
     @Override protected void onResume() {
         super.onResume();
         refreshPixelLink();
-        if (sensors != null && sensor != null && preferences.getBoolean(PhotoStore.ENABLED, true)) {
-            tracker.reset();
-            sensors.registerListener(this, sensor, 10_000);
-        }
         running = true;
+        updateSensor();
         lastFrame = 0;
         android.view.Choreographer.getInstance().postFrameCallback(liveFrame);
         // Der Schnellschalter kann den Zustand inzwischen geändert haben
         effect.setChecked(preferences.getBoolean(PhotoStore.ENABLED, true));
+        refreshApplyState();
+    }
+
+    private boolean sensorOn;
+
+    /** Sensor für die Live-Vorschau nur bei sichtbarem Fenster und eingeschaltetem Effekt. */
+    private void updateSensor() {
+        boolean want = running && sensors != null && sensor != null && preferences.getBoolean(PhotoStore.ENABLED, true);
+        if (want == sensorOn) return;
+        sensorOn = want;
+        if (want) {
+            tracker.reset();
+            sensors.registerListener(this, sensor, 10_000);
+        } else {
+            sensors.unregisterListener(this);
+            tiltX = tiltY = 0;
+            image.invalidate();
+        }
+    }
+
+    /** Ist der Kipp-Hintergrund gerade der Hintergrund des Startbildschirms? */
+    private boolean wallpaperActive() {
+        try {
+            android.app.WallpaperInfo info = WallpaperManager.getInstance(this).getWallpaperInfo();
+            return info != null && info.getComponent().equals(new ComponentName(this, TiltWallpaperService.class));
+        } catch (RuntimeException e) {
+            return true; // im Zweifel keinen falschen Hinweis zeigen
+        }
+    }
+
+    private boolean hasPhoto() {
+        return image != null && image.photo != null;
+    }
+
+    /** Hinweis und großen Knopf an Foto und aktiven Hintergrund anpassen. */
+    private void refreshApplyState() {
+        if (applyHint != null) applyHint.setVisibility(hasPhoto() && !wallpaperActive() ? View.VISIBLE : View.GONE);
+        if (primary != null) selectTab(tab);
+        if (image != null) image.invalidate();
     }
 
     @Override protected void onPause() {
         running = false;
-        if (sensors != null) sensors.unregisterListener(this);
+        updateSensor();
         android.view.Choreographer.getInstance().removeFrameCallback(liveFrame);
         main.removeCallbacks(saveCrop);
         saveCrop();
@@ -858,6 +919,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
     private final class CropView extends View {
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final RectF destination = new RectF();
+        private final Paint hintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float[] bounds = new float[4];
         private final float systemScale = PhotoStore.systemWallpaperScale();
         private Bitmap photo;
@@ -937,7 +999,18 @@ public final class SetupActivity extends Activity implements android.hardware.Se
 
         @Override protected void onDraw(Canvas canvas) {
             canvas.drawColor(0xff242c32);
-            if (photo == null) return;
+            if (photo == null) {
+                // 0.46: Ohne Foto statt leerer Fläche ein Hinweis
+                if (!reading) {
+                    hintPaint.setColor(0xFFB9B3AA);
+                    hintPaint.setTextAlign(Paint.Align.CENTER);
+                    hintPaint.setTextSize(dp(13));
+                    float cy = getHeight() / 2f;
+                    canvas.drawText("Noch kein Foto", getWidth() / 2f, cy - dp(9), hintPaint);
+                    canvas.drawText("Reiter „Foto“", getWidth() / 2f, cy + dp(11), hintPaint);
+                }
+                return;
+            }
             // Gleiche Vergrößerung wie der Startbildschirm in Ruhe, damit die Vorschau dem Ergebnis entspricht
             MotionMath.cover(getWidth(), getHeight(), photo.getWidth(), photo.getHeight(),
                     zoom, x, y, shiftOn() ? tiltX : 0f, shiftOn() ? tiltY : 0f, systemScale, bounds);

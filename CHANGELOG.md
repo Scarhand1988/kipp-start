@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## 0.46 – Einrichten ohne Stolperfallen
+
+- **Hinweis „Noch nicht als Hintergrund aktiv“:** Ist ein Foto gewählt, aber der Kipp-Hintergrund nicht als Hintergrund gesetzt (zum Beispiel weil das Foto als normales Standbild eingestellt wurde), steht im Reiter Kippen ganz oben „Noch nicht als Hintergrund aktiv – jetzt festlegen ›“.
+- **Speichern führt zum Ziel:** Ohne Foto springt „Speichern“ in den Reiter Foto. Ist der Kipp-Hintergrund nicht aktiv, öffnet „Speichern“ gleich das Android-Fenster zum Festlegen. Nur wenn alles passt, schließt sich das Fenster wie bisher.
+- **Reiter Foto:** Mit gewähltem Foto heißt der große Knopf „Speichern und als Hintergrund festlegen“ (oder „Speichern“, wenn schon aktiv). Ein anderes Foto gibt es über die neue Zeile „Anderes Foto wählen“.
+- **Leere Vorschau:** Ohne Foto zeigt die Live-Vorschau „Noch kein Foto – Reiter „Foto““ statt einer leeren Fläche.
+- **Behoben:** Wurde „Kipp-Effekt an“ erst im Einstellungsfenster eingeschaltet, blieb die Live-Vorschau bis zum nächsten Öffnen stehen. Der Sensor startet und stoppt jetzt sofort mit dem Schalter.
+- Gefunden beim Einrichten auf dem Pixel 10 (Android 17): Sensor und Live-Vorschau liefen, nur war das Foto als normales Standbild statt als Kipp-Hintergrund gesetzt.
+
 ## 0.45 – Kipp-Effekt auch auf dem Pixel-Launcher
 
 - **Neu:** Der Effekt aus dem Video funktioniert jetzt auch auf einem anderen Startbildschirm, zum Beispiel auf dem Pixel-Launcher. Die weggekippte Seite bleibt scharf, die andere wird unscharf, dunkler und farblos. Das gilt für Symbole, Widgets und Hintergrund zusammen.
