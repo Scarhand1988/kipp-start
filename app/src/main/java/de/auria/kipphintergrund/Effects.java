@@ -63,7 +63,8 @@ final class Effects {
     static float frostDim(float movement) {
         float m = Math.min(1f, Math.abs(movement));
         if (m <= .025f) return 0;
-        return FROST_DIM * (float) Math.pow(m, 1.2);
+        float t = (m - .025f) / .975f;
+        return FROST_DIM * (t * t * (3f - 2f * t));
     }
 
     /**

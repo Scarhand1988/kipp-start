@@ -49,9 +49,9 @@ final class Depth3d {
             return;
         }
         float mm = Math.min(1f, m);
-        float c = .47f + .43f * mm;
-        float s = .5f + mm;
-        float floor = LauncherMath.DEPTH_FLOOR * Math.max(0f, (mm - .7f) / .3f);
+        float c = LauncherMath.focusCenter(mm);
+        float s = LauncherMath.focusSlope(mm);
+        float floor = LauncherMath.focusFloor(mm);
         float k = Math.min(1f, m / LauncherMath.DEPTH_FULL_DIR);
         out[0] = floor / s - c;
         out[1] = 1f / s - c;

@@ -34,6 +34,10 @@ final class TiltTracker {
     private float heldY;
     private boolean ready;
     private long lastNanos;
+    // Bei einer kurzen Geste bleibt die Referenz fest. Eine dauerhaft andere
+    // Haltung wird danach weiterhin automatisch zur neuen Ruhestellung.
+    private static final long GESTURE_NS = 1_800_000_000L;
+    private long gestureStart = -1L;
     private float targetX;
     private float targetY;
 
@@ -80,6 +84,7 @@ final class TiltTracker {
         updateHeld();
 
         if (!ready) {
+            gestureStart = -1L;
             System.arraycopy(cur, 0, ref, 0, 4);
             ready = true;
             lastNanos = timestampNanos;
@@ -107,6 +112,7 @@ final class TiltTracker {
 
         if (rel[8] < SNAP_COS) {
             // Mehr als 60° weg von der Ruhestellung: neu ansetzen statt über die 90°-Grenze zu springen
+            gestureStart = -1L;
             System.arraycopy(cur, 0, ref, 0, 4);
             targetX = targetY = 0;
             return;
@@ -118,6 +124,15 @@ final class TiltTracker {
         targetX = MotionMath.tilt(-roll);
         targetY = MotionMath.tilt(pitch);
 
+        if (targetX == 0f && targetY == 0f) {
+            gestureStart = -1L;
+        } else {
+            if (gestureStart < 0L) gestureStart = timestampNanos;
+            long elapsed = timestampNanos - gestureStart;
+            if (elapsed < GESTURE_NS) return;
+            // Die Nachführung über 250 ms weich einblenden.
+            seconds *= Math.min(1f, (elapsed - GESTURE_NS) / 250_000_000f);
+        }
         // Ruhestellung langsam der Haltung folgen lassen
         float k = 1f - (float) Math.exp(-seconds / FOLLOW_SECONDS);
         for (int i = 0; i < 4; i++) ref[i] += (cur[i] - ref[i]) * k;

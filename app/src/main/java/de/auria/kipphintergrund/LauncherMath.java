@@ -279,16 +279,27 @@ final class LauncherMath {
         float m = (float) Math.hypot(dirX, dirY);
         if (m < 1e-4f) return 1f;
         float p = (u * dirX + v * dirY) / m;          // -1.4 … 1.4: wie weit das Symbol auf der scharfen Seite liegt
-        // 0.32, im Video gemessen: je stärker gekippt, desto schmaler der scharfe Streifen
-        // (leicht gekippt: etwa die halbe Seite scharf, stark gekippt: nur noch die äußere Spalte)
         float mm = Math.min(1f, m);
-        // 0.34, an vier Standbildern nachgemessen: stark gekippt ist der Übergang härter – die Spalte neben der
-        // scharfen ist dann schon fast ganz unscharf und verblasst (vorher blieb sie zu 70 % sichtbar)
-        float a = Math.max(0f, Math.min(1f, (.47f + .43f * mm - p) * (.5f + mm)));
-        // ganz stark gekippt: auch die scharfe Seite wird leicht weich
-        a = Math.max(a, DEPTH_FLOOR * Math.max(0f, (mm - .7f) / .3f));
-        float k = Math.min(1f, m / DEPTH_FULL_DIR);    // kleine Neigung: Richtung noch unsicher → wie bisher
-        return 1f + (a - 1f) * k;
+        float a = clamp01((focusCenter(mm) - p) * focusSlope(mm));
+        return 1f + (Math.max(a, focusFloor(mm)) - 1f) * Math.min(1f, m / DEPTH_FULL_DIR);
+    }
+
+    // Gemeinsamer Verlauf für Symbole, Hintergrund, Einstellungen und Pixel-Overlay.
+    // Anfangs bleibt die Mitte gut lesbar, am Ende nur die äußere Spalte.
+    static float focusCenter(float m) {
+        return .34f + .56f * smooth(m);
+    }
+
+    static float focusSlope(float m) {
+        return .72f + .78f * smooth(m);
+    }
+
+    static float focusFloor(float m) {
+        return DEPTH_FLOOR * smooth(clamp01((m - .76f) / .24f));
+    }
+
+    private static float smooth(float t) {
+        return t * t * (3f - 2f * t);
     }
 
     /** 0.32: Rest-Unschärfe der scharfen Seite bei voller Neigung. */
@@ -313,7 +324,7 @@ final class LauncherMath {
     static float depthShade(float amount, float tilt) {
         float a = Math.max(0f, Math.min(1f, amount));
         float t = Math.max(0f, Math.min(1f, (Math.abs(tilt) - .6f) / .4f));
-        return Math.max(a, DEPTH_SHADE * t);
+        return Math.max(a, DEPTH_SHADE * smooth(t));
     }
 
     /** Anheben 0 … 1: nur während gekippt wird (soft) und nur für die scharfe Seite. */
