@@ -187,6 +187,26 @@ public final class MotionCheck {
         r = play(tracker, t -> mul(rx(65), ry(10)), .5);
         require(Math.abs(r[r.length - 1][0]) > .2f, "Eine kurz gehaltene Neigung darf nicht sofort verschwinden");
 
+        // Kurzes Kippen wie in der Referenz: halten, dann ohne Gegenbewegung zurück.
+        for (int hz : new int[]{25, 60, 100, 120}) {
+            for (int sign : new int[]{-1, 1}) {
+                TiltTracker gesture = new TiltTracker();
+                float peak = 0;
+                for (int frame = 0; frame <= 2 * hz; frame++) {
+                    double t = frame / (double) hz;
+                    double angle = sign * 18 * (ramp(t, .1, .4) - ramp(t, 1.3, 1.6));
+                    gesture.update(vector(mul(rx(65), ry(angle))), Math.round(t * 1e9));
+                    float side = -sign * gesture.x();
+                    if (t >= .4 && t <= 1.3) {
+                        peak = Math.max(peak, side);
+                        require(side > .75f && peak - side < .01f, "Fokus wandert beim Halten bei " + hz + " Hz");
+                    }
+                    require(side >= 0f, "Gegenbewegung beim Zurückkippen");
+                    if (t >= 1.6) require(side == 0f, "Nach Rückkehr wieder scharf");
+                }
+            }
+        }
+
         // ---------- Neu 0.4: weicher Fokus ohne Klötzchen ----------
         // Gleichmäßige Fläche bleibt unverändert
         int[] flat = new int[50 * 40];

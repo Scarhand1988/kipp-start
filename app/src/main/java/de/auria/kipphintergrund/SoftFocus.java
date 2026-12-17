@@ -39,7 +39,9 @@ final class SoftFocus {
     static float alpha(float movement, float strength) {
         float m = Math.min(1f, Math.abs(movement));
         if (strength <= 0 || m <= .025f) return 0;
-        return maxAlpha(strength) * (float) Math.pow(m, 1.5);
+        // Weicher Einstieg und Auslauf ohne Sprung an der Totzone.
+        float t = (m - .025f) / .975f;
+        return maxAlpha(strength) * t * t * (3f - 2f * t);
     }
 
     static float clamp01(float v) {
