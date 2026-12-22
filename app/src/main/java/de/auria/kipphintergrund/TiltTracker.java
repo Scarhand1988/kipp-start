@@ -18,7 +18,9 @@ package de.auria.kipphintergrund;
  */
 final class TiltTracker {
     static final float FOLLOW_SECONDS = 1.5f;
-    /** cos(60°): kleinere Werte bedeuten mehr als 60° Abweichung der Bildschirmnormale. */
+    /** 0.49: Neu ansetzen erst jenseits von 80° – vorher sprang das Bild beim starken Kippen auf „gerade“ zurück. */
+    private static final float RESET_COS = .174f;
+    /** cos(60°): kleinere Werte bedeuten mehr als 60° Abweichung der Bildschirmnormale (nur „Unschärfe bleibt“). */
     private static final float SNAP_COS = .5f;
 
     private final float[] ref = new float[4];   // x, y, z, w
@@ -34,9 +36,15 @@ final class TiltTracker {
     private float heldY;
     private boolean ready;
     private long lastNanos;
-    // Bei einer kurzen Geste bleibt die Referenz fest. Eine dauerhaft andere
-    // Haltung wird danach weiterhin automatisch zur neuen Ruhestellung.
-    private static final long GESTURE_NS = 1_800_000_000L;
+    // 0.49: Der Nullpunkt bleibt beim Kippen fest. Erst wer das Handy mindestens 6 s anders und davon die letzten 3 s
+    // ruhig hält (oder nach 15 s in Bewegung), bekommt diese Haltung weich als neue Ruhestellung. Vorher schon nach 1,8 s.
+    private static final long GESTURE_NS = 6_000_000_000L;
+    private static final long STILL_NS = 3_000_000_000L;
+    private static final long LONG_NS = 15_000_000_000L;
+    /** Abstand zweier Lagen, ab dem das Handy als bewegt gilt (etwa 4°, Zittern der Hand zählt nicht). */
+    private static final float STILL_DELTA = .035f;
+    private final float[] stillRef = new float[4];
+    private long stillSince;
     private long gestureStart = -1L;
     private float targetX;
     private float targetY;
@@ -117,8 +125,8 @@ final class TiltTracker {
             }
         }
 
-        if (rel[8] < SNAP_COS) {
-            // Mehr als 60° weg von der Ruhestellung: neu ansetzen statt über die 90°-Grenze zu springen
+        if (rel[8] < RESET_COS) {
+            // Mehr als 80° weg von der Ruhestellung: neu ansetzen statt über die 90°-Grenze zu springen
             gestureStart = -1L;
             System.arraycopy(cur, 0, ref, 0, 4);
             targetX = targetY = angleX = angleY = 0;
@@ -136,11 +144,19 @@ final class TiltTracker {
         if (targetX == 0f && targetY == 0f) {
             gestureStart = -1L;
         } else {
-            if (gestureStart < 0L) gestureStart = timestampNanos;
+            if (gestureStart < 0L) {
+                gestureStart = timestampNanos;
+                System.arraycopy(cur, 0, stillRef, 0, 4);
+                stillSince = timestampNanos;
+            } else if (MotionMath.quatDelta(stillRef, cur) > STILL_DELTA) {
+                System.arraycopy(cur, 0, stillRef, 0, 4);
+                stillSince = timestampNanos;
+            }
             long elapsed = timestampNanos - gestureStart;
-            if (elapsed < GESTURE_NS) return;
+            long over = Math.max(elapsed - LONG_NS, Math.min(elapsed - GESTURE_NS, timestampNanos - stillSince - STILL_NS));
+            if (over < 0) return;
             // Die Nachführung über 250 ms weich einblenden.
-            seconds *= Math.min(1f, (elapsed - GESTURE_NS) / 250_000_000f);
+            seconds *= Math.min(1f, over / 250_000_000f);
         }
         // Ruhestellung langsam der Haltung folgen lassen
         float k = 1f - (float) Math.exp(-seconds / FOLLOW_SECONDS);

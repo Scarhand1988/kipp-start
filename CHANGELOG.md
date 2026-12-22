@@ -2,13 +2,14 @@
 
 ## 0.49 – Bild bleibt auf dem Nullpunkt
 
-- **Wie im Video:** Bild, Symbole, Widgets, Dock und Einstellungsblatt bleiben beim Kippen zusammen im Raum stehen, das Handy kippt davor weg. An der weggekippten Kante bleibt alles an seinem Platz. Die nahe Seite rutscht hinter den Rand, oben und unten entsteht dort ein dunkler Streifen. Bisher klebte alles am Display und wurde nur unscharf.
-- **Nachgemessen:** Das Display im Video entzerrt und die Lage der Symbole gerade und gekippt verglichen. Die Rechnung (`Plane3d`) trifft sie auf 3 % genau.
-- Das Bild bleibt dabei gerade: Neigst du das Handy beim Kippen nach links oder rechts nebenbei etwas vor oder zurück, zieht es sich nicht schief.
-- Unschärfe und Abdunklung sind unverändert.
-- Tippen trifft auch gekippt das Symbol unter dem Finger.
-- Schalter „Bild bleibt auf dem Nullpunkt“ unter Kippen (an). Wirkt nur mit Kipp-Start als Startbildschirm.
-- Neue automatische Prüfungen (`checks/PlaneCheck`).
+- **Wie im Video:** Beim seitlichen Kippen bleiben Bild, Symbole, Widgets, Dock und Einstellungsblatt zusammen im Raum stehen, das Handy kippt davor weg. An der weggekippten Kante bleibt alles an seinem Platz, die nahe Seite rutscht hinter den Rand. Bisher klebte alles am Display und wurde nur unscharf.
+- **Regler „Bild bleibt auf dem Nullpunkt“** unter Kippen: von „aus“ (klebt am Display) bis 100 % (wie im Video gemessen). Voreingestellt sind 50 %, weil es auf dem Pixel 10 in der Hand bei 100 % langgezogen wirkte.
+- Vor und zurück wird nichts verzogen, dort kommen wie bisher nur Unschärfe und Abdunklung.
+- **Der Nullpunkt bleibt länger fest:** Bisher galt eine schräge Haltung schon nach knapp zwei Sekunden als neue Ruhestellung. Jetzt erst, wenn das Handy mindestens sechs Sekunden anders und davon drei ruhig gehalten wird.
+- Beim sehr starken Kippen (60 bis 80°) springt das Bild nicht mehr auf „gerade“ zurück.
+- Nachgemessen: Display im Video entzerrt, Lage der Symbole gerade und gekippt verglichen. Die Rechnung (`Plane3d`) trifft sie auf 3 % genau.
+- Tippen trifft auch gekippt das Symbol unter dem Finger. Wirkt nur mit Kipp-Start als Startbildschirm.
+- Neue automatische Prüfungen (`checks/PlaneCheck`, dazu in `MotionCheck`).
 
 ## 0.48 – Updates direkt in der App
 
