@@ -29,7 +29,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Bewegungs-, Zeichen- und Launcher-Logik prüfen (MotionCheck, DrawCheck, LauncherCheck, PixelModeCheck)
+      - name: Bewegungs-, Zeichen- und Launcher-Logik prüfen (MotionCheck, DrawCheck, LauncherCheck, PixelModeCheck, ActivationCheck)
         run: |
           mkdir -p build/checks
           javac -encoding UTF-8 -d build/checks \
@@ -45,12 +45,15 @@ jobs:
             app/src/main/java/de/auria/kipphintergrund/Depth3d.java \
             checks/Depth3dCheck.java \
             app/src/main/java/de/auria/kipphintergrund/PixelMode.java \
-            checks/PixelModeCheck.java
+            checks/PixelModeCheck.java \
+            app/src/main/java/de/auria/kipphintergrund/Activation.java \
+            checks/ActivationCheck.java
           java -cp build/checks de.auria.kipphintergrund.MotionCheck
           java -cp build/checks de.auria.kipphintergrund.DrawCheck
           java -cp build/checks de.auria.kipphintergrund.LauncherCheck
           java -cp build/checks de.auria.kipphintergrund.Depth3dCheck
           java -cp build/checks de.auria.kipphintergrund.PixelModeCheck
+          java -cp build/checks de.auria.kipphintergrund.ActivationCheck
 
       - uses: gradle/actions/setup-gradle@v4
         with:

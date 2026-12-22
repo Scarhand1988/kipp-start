@@ -32,8 +32,8 @@ Voraussetzung: **Android 12 oder neuer**.
 
 1. Auf dem Handy die [neueste Version](https://github.com/Scarhand1988/kipp-start/releases/latest) öffnen und **`Kipp-Start.apk`** herunterladen.
 2. Die Datei öffnen. Fragt Android nach, erlaubst du deinem Browser oder deiner Dateien-App, Apps zu installieren. Android kann bei Apps außerhalb des Play Store eine Warnung zeigen.
-3. Die App **Kipp-Hintergrund** öffnen und dein Bild auswählen. Dann „Android-Vorschau öffnen“ tippen und als Hintergrund für den **Startbildschirm** festlegen.
-4. In derselben App **„Kipp-Start als Startbildschirm wählen“** tippen und Kipp-Start auswählen.
+3. Die App **Kipp-Hintergrund** öffnen und **„Effekt aktivieren“** tippen. Die App führt dich durch: Foto wählen, Kipp-Start als Startbildschirm bestätigen, Hintergrund für den **Startbildschirm** festlegen.
+4. Steht oben „Effekt ist aktiv“, geh zum Startbildschirm und kipp dein Handy.
 
 **Zurück zum alten Startbildschirm:** Im Kipp-Start-Menü „Anderen Startbildschirm wählen“ tippen. Alternativ geht es in den Android-Einstellungen bei den Standard-Apps.
 
@@ -84,7 +84,7 @@ Die iPhone-Web-App liegt im Ordner `web/`. Ändert sich dort etwas, prüft `web/
 **Kipp-Start** is a home screen and live wallpaper for Android with a tilt effect. Tilt your phone and your wallpaper moves with it. Wallpaper, icons, widgets and dock blur and dim together, and everything turns sharp again when you hold the phone straight. Pages snap with a short detent, and icons fly in after unlocking.
 
 - **Download:** [latest release](https://github.com/Scarhand1988/kipp-start/releases/latest) → `Kipp-Start.apk` (Android 12+). Early beta, developed on a Pixel 7.
-- **Setup:** Install the APK. In the **Kipp-Hintergrund** app, pick your photo and set it as home screen wallpaper. Then tap “Kipp-Start als Startbildschirm wählen” to make Kipp-Start your home app. The app is in German for now.
+- **Setup:** Install the APK. Open the **Kipp-Hintergrund** app and tap “Effekt aktivieren”. It guides you through picking a photo, confirming Kipp-Start as your home app and setting the wallpaper. The app is in German for now.
 - **iPhone:** web app at [https://scarhand1988.github.io/kipp-start/](https://scarhand1988.github.io/kipp-start/). Open it in Safari, tap Share → “Add to Home Screen”, pick a photo and allow motion access. The tilt effect works inside the app only, because iOS does not allow third-party live wallpapers or home screens.
 - **Privacy:** no internet permission, no ads, no account. Your photo stays on your phone.
 - **License:** MIT.

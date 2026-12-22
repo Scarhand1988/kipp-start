@@ -2,6 +2,7 @@ package de.auria.kipphintergrund;
 
 import android.app.Activity;
 import android.app.StatusBarManager;
+import android.app.role.RoleManager;
 import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -37,6 +38,10 @@ import java.util.function.IntConsumer;
 
 public final class SetupActivity extends Activity implements android.hardware.SensorEventListener {
     private static final int PICK_IMAGE = 42;
+    private static final int ASK_HOME = 43;
+    private static final int ASK_WALLPAPER = 44;
+    private static final String STATE_ACTIVATING = "activating";
+    private static final String STATE_ASKED_HOME = "asked_home";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable saveCrop = this::saveCrop;
@@ -51,7 +56,14 @@ public final class SetupActivity extends Activity implements android.hardware.Se
     private SeekBar vertical;
     private SeekBar magnification;
     private Switch effect;
-    private TextView applyHint;
+    // 0.47: „Effekt aktivieren“ – führt durch Foto, Startbildschirm und Hintergrund
+    private TextView activationStatus;
+    private TextView activate;
+    private boolean activating;
+    private boolean photoLoaded;
+    private long askedHomeAt;
+    private Switch tiltSwitch;
+    private Switch depthSwitch;
     private SeekBar blur;
     private TextView blurLabel;
     private float blurStrength;
@@ -214,6 +226,23 @@ public final class SetupActivity extends Activity implements android.hardware.Se
         handleParams.bottomMargin = dp(12);
         sheet.addView(handle, handleParams);
 
+        activationStatus = text("", 14);
+        activationStatus.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        activationStatus.setGravity(Gravity.CENTER);
+        activationStatus.setPadding(0, 0, 0, dp(10));
+        sheet.addView(activationStatus, new LinearLayout.LayoutParams(-1, -2));
+        activate = new TextView(this);
+        activate.setText("Effekt aktivieren");
+        activate.setTextSize(17);
+        activate.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        activate.setTextColor(ON_COPPER);
+        activate.setGravity(Gravity.CENTER);
+        activate.setBackground(copper(dp(27)));
+        activate.setOnClickListener(v -> startActivation());
+        LinearLayout.LayoutParams activateParams = new LinearLayout.LayoutParams(-1, dp(54));
+        activateParams.bottomMargin = dp(12);
+        sheet.addView(activate, activateParams);
+
         LinearLayout tabBar = new LinearLayout(this);
         tabBar.setPadding(dp(5), dp(5), dp(5), dp(5));
         android.graphics.drawable.GradientDrawable tabShape = new android.graphics.drawable.GradientDrawable();
@@ -283,6 +312,10 @@ public final class SetupActivity extends Activity implements android.hardware.Se
             sensor = sensors.getDefaultSensor(android.hardware.Sensor.TYPE_GAME_ROTATION_VECTOR);
             if (sensor == null) sensor = sensors.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR);
         }
+        if (state != null) {
+            activating = state.getBoolean(STATE_ACTIVATING);
+            askedHomeAt = state.getLong(STATE_ASKED_HOME);
+        }
         setContentView(root);
         selectTab(getIntent().getIntExtra(EXTRA_TAB, TAB_TILT));
         readThumbnail();
@@ -295,10 +328,8 @@ public final class SetupActivity extends Activity implements android.hardware.Se
             preferences.edit().putBoolean(PhotoStore.ENABLED, checked).apply();
             // 0.46: Live-Vorschau sofort an-/abschalten, nicht erst beim nächsten Öffnen
             updateSensor();
+            refreshActivation();
         });
-        // 0.46: Hinweis, wenn das Foto gewählt, der Kipp-Hintergrund aber nicht als Hintergrund gesetzt ist
-        applyHint = link("Noch nicht als Hintergrund aktiv – jetzt festlegen ›", this::openPreview);
-        p.addView(applyHint);
         p.addView(row("Kipp-Effekt an", "Aus = das Bild steht still und scharf wie ein normaler Hintergrund.", effect));
 
         // Unschärfe beim Kippen: Regler von „aus“ bis „stark“, Live-Vorschau oben zeigt volle Neigung
@@ -334,7 +365,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
         p.addView(row("Bild bewegt sich mit", "Aus = das Bild bleibt beim Kippen an seinem Platz, nur Schärfe und Helligkeit ändern sich.",
                 prefSwitch(preferences, PhotoStore.SHIFT, false)));
         p.addView(row("Symbole kippen mit", "Symbole, Widgets und Dock verschwimmen mit (nur Kipp-Start).",
-                prefSwitch(launcherPrefs, SettingsSheet.TILT, true)));
+                tiltSwitch = prefSwitch(launcherPrefs, SettingsSheet.TILT, true)));
         // 0.45: Effekt auch auf dem Pixel-Launcher – über die Bedienungshilfe „Kipp-Effekt auf dem Pixel-Launcher“
         pixelLink = link("", () -> {
             android.widget.Toast.makeText(this, "Unter „Installierte Apps“ „Kipp-Effekt auf dem Pixel-Launcher“ einschalten. "
@@ -345,7 +376,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
         refreshPixelLink();
         p.addView(pixelLink);
         p.addView(row("3D-Effekt: Symbole stechen hervor", "Wie im Video: Die weggekippte Seite bleibt scharf und hell, die andere verschwimmt und verblasst (nur Kipp-Start).",
-                prefSwitch(launcherPrefs, SettingsSheet.DEPTH, true)));
+                depthSwitch = prefSwitch(launcherPrefs, SettingsSheet.DEPTH, true)));
         p.addView(row("3D-Effekt umkehren", "Falls die falsche Seite scharf wird. Gilt für Bild und Symbole zusammen.",
                 prefSwitch(launcherPrefs, SettingsSheet.DEPTH_FLIP, false)));
         p.addView(row("3D: Motiv hervorheben", "Das Motiv im Foto bleibt scharf, dahinter verblasst es. Nichts bewegt sich.",
@@ -636,7 +667,10 @@ public final class SetupActivity extends Activity implements android.hardware.Se
     private Switch prefSwitch(SharedPreferences prefs, String key, boolean standard) {
         Switch s = copperSwitch();
         s.setChecked(prefs.getBoolean(key, standard));
-        s.setOnCheckedChangeListener((view, checked) -> prefs.edit().putBoolean(key, checked).apply());
+        s.setOnCheckedChangeListener((view, checked) -> {
+            prefs.edit().putBoolean(key, checked).apply();
+            refreshActivation();
+        });
         return s;
     }
 
@@ -688,7 +722,20 @@ public final class SetupActivity extends Activity implements android.hardware.Se
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request != PICK_IMAGE || result != RESULT_OK || data == null || data.getData() == null) return;
+        if (request == ASK_HOME) {
+            homeAnswered();
+            return;
+        }
+        if (request == ASK_WALLPAPER) {
+            // Android meldet den neuen Hintergrund manchmal erst einen Moment später
+            main.postDelayed(this::wallpaperAnswered, 700);
+            return;
+        }
+        if (request != PICK_IMAGE) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) {
+            activating = false;
+            return;
+        }
         Uri uri = data.getData();
         reading = true;
         choose.setEnabled(false);
@@ -703,11 +750,13 @@ public final class SetupActivity extends Activity implements android.hardware.Se
                     if (isDestroyed()) return;
                     reading = false;
                     showImage(thumbnail);
+                    if (activating) advance();
                 });
             } catch (IOException | RuntimeException e) {
                 main.post(() -> {
                     if (isDestroyed()) return;
                     reading = false;
+                    activating = false;
                     choose.setEnabled(true);
                     preview.setEnabled(image.photo != null);
                     adjust.setEnabled(image.photo != null);
@@ -726,6 +775,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
 
     private void showImage(Bitmap thumbnail) {
         image.photo = thumbnail;
+        photoLoaded = true;
         image.soft = null;
         main.post(this::prepareSoft);
         image.previewAlpha = 0;
@@ -762,9 +812,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
     private void openPreview() {
         saveCrop();
         try {
-            startActivity(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
-                    .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                            new ComponentName(this, TiltWallpaperService.class)));
+            startActivity(wallpaperIntent());
         } catch (ActivityNotFoundException e) {
             status.setText("Android konnte die Live-Hintergrund-Vorschau nicht öffnen.");
         }
@@ -772,6 +820,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
 
     private void saveBlur() {
         preferences.edit().putFloat(PhotoStore.BLUR, blurStrength).apply();
+        refreshActivation();
     }
 
     /** Vorschau: Vorschaubild mit derselben Unschärfe wie der Hintergrund bei voller Neigung. */
@@ -862,6 +911,8 @@ public final class SetupActivity extends Activity implements android.hardware.Se
         // Der Schnellschalter kann den Zustand inzwischen geändert haben
         effect.setChecked(preferences.getBoolean(PhotoStore.ENABLED, true));
         refreshApplyState();
+        main.removeCallbacks(lateRefresh);
+        main.postDelayed(lateRefresh, 900); // Android meldet neue Festlegungen manchmal verzögert
     }
 
     private boolean sensorOn;
@@ -897,13 +948,161 @@ public final class SetupActivity extends Activity implements android.hardware.Se
 
     /** Hinweis und großen Knopf an Foto und aktiven Hintergrund anpassen. */
     private void refreshApplyState() {
-        if (applyHint != null) applyHint.setVisibility(hasPhoto() && !wallpaperActive() ? View.VISIBLE : View.GONE);
+        refreshActivation();
         if (primary != null) selectTab(tab);
         if (image != null) image.invalidate();
     }
 
+    // ---------- 0.47: Effekt aktivieren ----------
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(STATE_ACTIVATING, activating);
+        state.putLong(STATE_ASKED_HOME, askedHomeAt);
+    }
+
+    /** Foto vorhanden? Solange das Vorschaubild noch lädt, zählt die gespeicherte Datei – sonst fragte der Knopf unnötig nach einem Foto. */
+    private boolean photoReady() {
+        return photoLoaded ? hasPhoto() : PhotoStore.hasImage(this);
+    }
+
+    /** Ist Kipp-Start der Startbildschirm? */
+    private boolean homeActive() {
+        RoleManager roles = getSystemService(RoleManager.class);
+        return roles != null && roles.isRoleHeld(RoleManager.ROLE_HOME);
+    }
+
+    /** Alle Schalter an, ohne die der Effekt aus dem Video nicht zu sehen wäre? */
+    private boolean switchesOn() {
+        return preferences.getBoolean(PhotoStore.ENABLED, true)
+                && PhotoStore.blurStrength(preferences) > 0f
+                && launcherPrefs.getBoolean(SettingsSheet.TILT, true)
+                && launcherPrefs.getBoolean(SettingsSheet.HOME_V2, true)
+                && launcherPrefs.getBoolean(SettingsSheet.DEPTH, true);
+    }
+
+    private final Runnable lateRefresh = this::refreshActivation;
+
+    private void refreshActivation() {
+        if (activate == null || primary == null) return;
+        boolean photo = photoReady();
+        boolean home = homeActive();
+        boolean wallpaper = wallpaperActive();
+        boolean switches = switchesOn();
+        boolean active = Activation.active(photo, home, wallpaper, switches);
+        activationStatus.setText(Activation.status(photo, home, wallpaper, switches));
+        activationStatus.setTextColor(active ? COPPER : SUB);
+        activate.setVisibility(active ? View.GONE : View.VISIBLE);
+        // Solange „Effekt aktivieren“ zu sehen ist, bleibt der untere Knopf zurückhaltend – nur einer in Kupfer
+        primary.setBackground(active ? copper(dp(25)) : raised(dp(25)));
+        primary.setTextColor(active ? ON_COPPER : TEXT);
+    }
+
+    private void startActivation() {
+        if (reading) return;
+        // Direkt schreiben: Die Schalter hier können veraltet sein, wenn etwas im Launcher oder per Kachel umgelegt wurde
+        launcherPrefs.edit().putBoolean(SettingsSheet.HOME_V2, true).putBoolean(SettingsSheet.TILT, true)
+                .putBoolean(SettingsSheet.DEPTH, true).apply();
+        preferences.edit().putBoolean(PhotoStore.ENABLED, true).apply();
+        effect.setChecked(true);
+        tiltSwitch.setChecked(true);
+        depthSwitch.setChecked(true);
+        if (blurStrength <= 0f) {
+            blurStrength = SoftFocus.DEFAULT_STRENGTH;
+            blur.setProgress(Math.round(blurStrength * 100f));
+            blurLabel.setText(percent(blurStrength));
+            main.removeCallbacks(saveBlur);
+            saveBlur();
+            prepareSoft();
+        }
+        activating = true;
+        advance();
+    }
+
+    /** Öffnet das nächste fehlende Android-Fenster. Geht nach jeder Bestätigung von selbst weiter. */
+    private void advance() {
+        refreshActivation();
+        switch (Activation.next(photoReady(), homeActive(), wallpaperActive())) {
+            case Activation.PHOTO:
+                selectTab(TAB_PHOTO);
+                chooseImage();
+                break;
+            case Activation.HOME:
+                askHome();
+                break;
+            case Activation.WALLPAPER:
+                askWallpaper();
+                break;
+            default:
+                activating = false;
+                android.widget.Toast.makeText(this, "Effekt ist aktiv. Geh zum Startbildschirm und kipp dein Handy.",
+                        android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void askHome() {
+        RoleManager roles = getSystemService(RoleManager.class);
+        if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME)) {
+            try {
+                askedHomeAt = android.os.SystemClock.elapsedRealtime();
+                startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), ASK_HOME);
+                return;
+            } catch (ActivityNotFoundException ignored) {}
+        }
+        openHomeSettings();
+    }
+
+    private void homeAnswered() {
+        if (!activating) return;
+        if (homeActive()) {
+            advance();
+        } else if (askedHomeAt != 0 && Activation.blocked(askedHomeAt, android.os.SystemClock.elapsedRealtime())) {
+            openHomeSettings(); // Android zeigt die Frage nicht mehr: Auswahl in den Einstellungen
+        } else {
+            activating = false;
+            refreshActivation();
+        }
+    }
+
+    /** Rückfall, falls Android die direkte Frage nicht (mehr) zeigt. */
+    private void openHomeSettings() {
+        askedHomeAt = 0;
+        try {
+            startActivityForResult(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS), ASK_HOME);
+            android.widget.Toast.makeText(this, "Wähle hier „Kipp-Start“ und geh dann zurück.", android.widget.Toast.LENGTH_LONG).show();
+        } catch (ActivityNotFoundException e) {
+            activating = false;
+            android.widget.Toast.makeText(this, "Android konnte die Auswahl nicht öffnen.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void askWallpaper() {
+        saveCrop();
+        try {
+            startActivityForResult(wallpaperIntent(), ASK_WALLPAPER);
+        } catch (ActivityNotFoundException e) {
+            activating = false;
+            android.widget.Toast.makeText(this, "Android konnte die Hintergrund-Vorschau nicht öffnen.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void wallpaperAnswered() {
+        if (isDestroyed()) return;
+        refreshApplyState();
+        if (!activating) return;
+        // Abgebrochen oder nur für den Sperrbildschirm festgelegt: nicht noch einmal fragen, die Zeile zeigt, was fehlt
+        if (wallpaperActive()) advance();
+        activating = false;
+    }
+
+    private Intent wallpaperIntent() {
+        return new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(this, TiltWallpaperService.class));
+    }
+
     @Override protected void onPause() {
         running = false;
+        main.removeCallbacks(lateRefresh);
         updateSensor();
         android.view.Choreographer.getInstance().removeFrameCallback(liveFrame);
         main.removeCallbacks(saveCrop);
