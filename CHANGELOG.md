@@ -1,5 +1,15 @@
 # Änderungsverlauf
 
+## 0.47 – Effekt aktivieren mit einem Knopf
+
+- **Neuer Knopf „Effekt aktivieren“** ganz oben im Einstellungsblatt der App. Er führt durch alles, was fehlt: Foto wählen (falls noch keins da ist), Kipp-Start als Startbildschirm bestätigen, Hintergrund festlegen. Die Android-Fenster öffnen sich direkt nacheinander.
+- **Startbildschirm ohne Suche:** Android fragt jetzt direkt, ob Kipp-Start der Startbildschirm sein soll. Nur wenn Android diese Frage nicht mehr zeigt (nach mehrmaligem Ablehnen), öffnet sich die Auswahl in den Einstellungen.
+- **Anzeige über dem Knopf:** „Effekt ist aktiv“ oder „Es fehlt noch: …“. Ersetzt den Hinweis „Noch nicht als Hintergrund aktiv“ aus 0.46.
+- Der Knopf schaltet auch die Schalter ein, ohne die der Effekt nicht zu sehen wäre (Kipp-Effekt, Symbole kippen mit, 3D-Effekt, Startbildschirm v2, Unschärfe größer als „aus“).
+- Wird ein Fenster abgebrochen, fragt die App nicht weiter. Ein neuer Tipp auf den Knopf macht beim fehlenden Schritt weiter.
+- Der Effekt selbst ist unverändert.
+- Neue automatische Prüfungen für Reihenfolge und Anzeige (`checks/ActivationCheck`).
+
 ## 0.46 – Einrichten ohne Stolperfallen
 
 - **Hinweis „Noch nicht als Hintergrund aktiv“:** Ist ein Foto gewählt, aber der Kipp-Hintergrund nicht als Hintergrund gesetzt (zum Beispiel weil das Foto als normales Standbild eingestellt wurde), steht im Reiter Kippen ganz oben „Noch nicht als Hintergrund aktiv – jetzt festlegen ›“.

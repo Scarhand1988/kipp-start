@@ -82,6 +82,11 @@ final class PhotoStore {
         return new File(context.getFilesDir(), LEGACY_NAME);
     }
 
+    /** 0.47: Liegt ein Foto bereit, ohne es zu laden? */
+    static boolean hasImage(Context context) {
+        return imageFile(context).getBaseFile().exists() || legacyFile(context).exists();
+    }
+
     static synchronized Bitmap load(Context context, int sample) {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inSampleSize = sample;
