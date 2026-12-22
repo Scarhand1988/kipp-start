@@ -30,17 +30,27 @@ final class Plane3d {
         return Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, angle));
     }
 
+    /**
+     * Wer nach links oder rechts kippt, neigt das Handy unwillkürlich etwas vor oder zurück. Dieser Nebenwinkel zählt
+     * erst ab 30 % des Hauptwinkels und voll ab 80 %, damit die weggekippte Kante gerade stehen bleibt.
+     */
+    static float main(float angle, float other) {
+        float a = limit(angle), o = Math.abs(limit(other));
+        if (Math.abs(a) >= o || o == 0f) return a;
+        return a * Math.max(0f, Math.min(1f, (Math.abs(a) / o - .3f) / .5f));
+    }
+
     /** Welcher Punkt der feststehenden Ebene ist am Punkt (x, y) des Displays zu sehen? */
     static void toContent(float x, float y, float width, float height, float angleX, float angleY, float[] out, int at) {
-        double ax = limit(angleX), ay = limit(angleY);
+        double ax = main(angleX, angleY), ay = main(angleY, angleX);
         // Drehpunkt: die Kante, die vom Betrachter weg kippt
         double hx = ax > 0 ? 0 : width;
         double hy = ay > 0 ? 0 : height;
         double u = x - hx, v = y - hy;
-        double vy = v * Math.cos(ay), vz = v * Math.sin(ay);
-        double px = hx + u * Math.cos(ax) - vz * Math.sin(ax);
-        double py = hy + vy;
-        double pz = u * Math.sin(ax) + vz * Math.cos(ax); // zum Betrachter hin, nie negativ
+        // Beide Achsen getrennt, ohne Scherung: sonst lehnt sich das Bild schief (auf dem Pixel 10 gesehen)
+        double px = hx + u * Math.cos(ax);
+        double py = hy + v * Math.cos(ay);
+        double pz = u * Math.sin(ax) + v * Math.sin(ay); // zum Betrachter hin, nie negativ
         double eye = EYE * Math.min(width, height);
         double k = eye / (eye - pz);
         double cx = width / 2.0, cy = height / 2.0;

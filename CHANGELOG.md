@@ -4,6 +4,7 @@
 
 - **Wie im Video:** Bild, Symbole, Widgets, Dock und Einstellungsblatt bleiben beim Kippen zusammen im Raum stehen, das Handy kippt davor weg. An der weggekippten Kante bleibt alles an seinem Platz. Die nahe Seite rutscht hinter den Rand, oben und unten entsteht dort ein dunkler Streifen. Bisher klebte alles am Display und wurde nur unscharf.
 - **Nachgemessen:** Das Display im Video entzerrt und die Lage der Symbole gerade und gekippt verglichen. Die Rechnung (`Plane3d`) trifft sie auf 3 % genau.
+- Das Bild bleibt dabei gerade: Neigst du das Handy beim Kippen nach links oder rechts nebenbei etwas vor oder zurück, zieht es sich nicht schief.
 - Unschärfe und Abdunklung sind unverändert.
 - Tippen trifft auch gekippt das Symbol unter dem Finger.
 - Schalter „Bild bleibt auf dem Nullpunkt“ unter Kippen (an). Wirkt nur mit Kipp-Start als Startbildschirm.

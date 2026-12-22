@@ -145,7 +145,7 @@ public final class TiltWallpaperService extends WallpaperService {
         private final Matrix planeMatrix = new Matrix();
         private final float[] planeContent = new float[8];
         private final float[] planeGlass = new float[8];
-        private static final int OUTSIDE = 0xff101418;
+        private static final int OUTSIDE = 0xff0d0d0d;
         private final LinearGradient edgeMask = new LinearGradient(0, 0, 1, 0, OUTSIDE, OUTSIDE & 0xffffff, Shader.TileMode.CLAMP);
         private final Paint edgePaint = new Paint();
         private final Matrix edgeMatrix = new Matrix();

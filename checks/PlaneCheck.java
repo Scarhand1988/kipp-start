@@ -49,6 +49,15 @@ public final class PlaneCheck {
             // Spiegelbildlich
             require(Math.abs(at(.2f, .4f, r, 0)[0] - (1 - at(.8f, .4f, -r, 0)[0])) < 1e-4, "Links wie rechts");
         }
+        // Gekippt und dabei etwas vorgeneigt (Aufnahme vom Pixel 10): Die weggekippte Kante steht senkrecht, nichts lehnt sich schief
+        for (int side = -1; side <= 1; side += 2) for (float lean = -10; lean <= 10; lean += 2) {
+            float roll = side * (float) Math.toRadians(35), pitch = (float) Math.toRadians(lean);
+            float far = side > 0 ? 0 : 1;
+            for (float y = 0; y <= 1; y += .25f) require(Math.abs(at(far, y, roll, pitch)[0] - far) < 1e-5, "Kante lehnt sich bei " + lean + "°");
+            require(Math.abs(at(.5f, .5f, roll, pitch)[1] - .5f) < 1e-5, "Mitte bleibt auf halber Höhe");
+        }
+        // Stufenlos zwischen den Achsen
+        for (float r = 0; r < 1.2f; r += .01f) require(Math.abs(Plane3d.main(.5f * r, .5f) - Plane3d.main(.5f * (r + .01f), .5f)) < .02f, "Nebenwinkel ohne Sprung");
         // Kein Sprung, wenn eine Achse beim Kippen durch null geht
         float e = 1e-4f;
         for (float x = 0; x <= 1; x += .5f) for (float y = 0; y <= 1; y += .5f) {
