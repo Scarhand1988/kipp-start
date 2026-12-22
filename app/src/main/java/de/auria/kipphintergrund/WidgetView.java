@@ -34,6 +34,12 @@ final class WidgetView extends AppWidgetHostView {
         slop = ViewConfiguration.get(context).getScaledTouchSlop();
     }
 
+    /** 0.50: Android legt um jedes Widget einen Rand. Der Pixel-Launcher nimmt ihn weg, die Zelle hat schon Luft. */
+    @Override public void setAppWidget(int appWidgetId, android.appwidget.AppWidgetProviderInfo info) {
+        super.setAppWidget(appWidgetId, info);
+        setPadding(0, 0, 0, 0);
+    }
+
     @Override public boolean onInterceptTouchEvent(MotionEvent ev) {
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:

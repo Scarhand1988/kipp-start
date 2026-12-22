@@ -64,6 +64,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     private static final int REQUEST_EXPORT = 43;
     private static final int REQUEST_IMPORT = 44;
     private static final int REQUEST_RESTORE_BIND = 45;
+    private static final int REQUEST_RECONFIGURE = 46;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -1495,6 +1496,9 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     private void showWidgetMenu(WidgetView view, Drag drag) {
         LinearLayout card = newMenuCard();
         card.addView(menuRow(null, "Größe ändern", KippStyle.TEXT, () -> showResize(drag.item)));
+        if (canConfigure(drag.item)) {
+            card.addView(menuRow(null, "Einrichten", KippStyle.TEXT, () -> reconfigure(drag.item)));
+        }
         card.addView(menuRow(null, "Entfernen", KippStyle.COPPER, () -> {
             HomeModel before = model.copy();
             removeDragged(drag);
@@ -1510,6 +1514,23 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         hint.setPadding(dp(14), dp(4), dp(14), dp(6));
         card.addView(hint);
         showMenuCard(card, view);
+    }
+
+    /** 0.50: Hat das Widget eigene Einstellungen, die sich später wieder öffnen lassen (z. B. Uhr „Transparent“)? */
+    private boolean canConfigure(HomeModel.Item item) {
+        if (item == null || item.type != HomeModel.Item.WIDGET) return false;
+        AppWidgetProviderInfo info = widgetManager.getAppWidgetInfo(item.widgetId);
+        return info != null && info.configure != null
+                && (info.widgetFeatures & AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE) != 0;
+    }
+
+    /** Einstellungen des Widgets öffnen. Es liegt schon auf der Seite, Abbrechen ändert nichts. */
+    private void reconfigure(HomeModel.Item item) {
+        try {
+            widgetHost.startAppWidgetConfigureActivityForResult(this, item.widgetId, 0, REQUEST_RECONFIGURE, null);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            toast("Dieses Widget lässt sich nicht einrichten.");
+        }
     }
 
     private LinearLayout resizePanel;

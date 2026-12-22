@@ -13,6 +13,7 @@
 - **Nichts geht verloren:** Seiten, Ordner, Widgets und Dock bleiben, wo sie sind; rechts kommt eine freie Spalte dazu, im Dock ein freier Platz.
 - **Sicherung:** Dateien aus älteren Versionen lassen sich weiter einlesen. Neue Dateien lehnen ältere App-Versionen ab, weil dort die fünfte Spalte fehlt.
 - Neue automatische Prüfungen (`checks/PixelLayoutCheck`).
+- **Widgets:** ohne zusätzlichen Rand, also gleich groß wie im Pixel-Launcher. Im Menü eines Widgets (lange drücken) öffnet „Einrichten“ dessen eigene Einstellungen, bei der Google-Uhr zum Beispiel „Transparent“.
 
 ## 0.49 – Bild bleibt auf dem Nullpunkt
 
