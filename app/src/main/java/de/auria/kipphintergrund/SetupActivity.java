@@ -401,6 +401,10 @@ public final class SetupActivity extends Activity implements android.hardware.Se
         if (Build.VERSION.SDK_INT >= 33) {
             p.addView(link("Schalter „Kipp-Effekt“ zu den Schnelleinstellungen", this::requestTile));
         }
+        // 0.48: Updates von GitHub
+        p.addView(row("Automatisch nach Updates suchen", "Höchstens alle 12 Stunden bei GitHub. Vor dem Installieren wirst du gefragt.",
+                prefSwitch(Updater.preferences(this), Updater.AUTO, true)));
+        p.addView(link("Nach Updates suchen (du hast " + Updater.installedName(this) + ") ›", () -> Updater.check(this, true)));
     }
 
     private TextView pixelLink;
@@ -903,6 +907,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
 
     @Override protected void onResume() {
         super.onResume();
+        if (!activating) Updater.resumed(this); // 0.48; nicht zwischen den Schritten von „Effekt aktivieren“
         refreshPixelLink();
         running = true;
         updateSensor();
@@ -1101,6 +1106,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
     }
 
     @Override protected void onPause() {
+        Updater.paused(this);
         running = false;
         main.removeCallbacks(lateRefresh);
         updateSensor();

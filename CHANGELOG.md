@@ -1,5 +1,15 @@
 # Änderungsverlauf
 
+## 0.48 – Updates direkt in der App
+
+- **Automatische Update-Suche** wie bei Sunrise Clock: Beim Öffnen der App oder des Startbildschirms sieht Kipp-Start höchstens alle 12 Stunden bei GitHub nach. Gibt es eine neue Version, erscheint „Update verfügbar“. „Jetzt installieren“ lädt sie, danach fragt Android einmal nach.
+- **„Später“** gibt für diese Version drei Tage Ruhe.
+- In der App unter Kippen ganz unten: Schalter „Automatisch nach Updates suchen“ und „Nach Updates suchen“.
+- Beim ersten Update verlangt Android einmalig „Aus dieser Quelle zulassen“.
+- **Neu dafür: Internetzugriff.** Bisher hatte die App keinen. Verschlüsselte Verbindungen sind auf GitHub beschränkt (`network_security.xml`), unverschlüsselte gesperrt. Fotos, Bildschirmfotos und Einstellungen werden nicht gesendet.
+- Android nimmt nur Updates mit demselben Signierschlüssel an.
+- Neue automatische Prüfungen (`checks/UpdateCheck`).
+
 ## 0.47 – Effekt aktivieren mit einem Knopf
 
 - **Neuer Knopf „Effekt aktivieren“** ganz oben im Einstellungsblatt der App. Er führt durch alles, was fehlt: Foto wählen (falls noch keins da ist), Kipp-Start als Startbildschirm bestätigen, Hintergrund festlegen. Die Android-Fenster öffnen sich direkt nacheinander.

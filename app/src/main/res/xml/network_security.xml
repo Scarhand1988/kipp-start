@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.48: Verschlüsselte Verbindungen nur zu GitHub (Update-Suche und Download). Für alle anderen Adressen gilt kein
+     Zertifikat als vertrauenswürdig, auch nicht für mitgelieferte Bibliotheken; unverschlüsselt ist ganz gesperrt. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors />
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

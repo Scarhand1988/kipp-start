@@ -2366,8 +2366,14 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     }
 
     /** 0.42: zurück aus einer App – der Startbildschirm setzt sich von etwas größer weich auf seinen Platz. */
+    @Override protected void onPause() {
+        Updater.paused(this);
+        super.onPause();
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        Updater.resumed(this); // 0.48
         if (!launchedApp) return;
         launchedApp = false;
         if (!appTransitionOn || workspace == null || bottomBar == null) return;

@@ -41,7 +41,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
  * 3. Bei Berührung, Wischen, Fensterwechsel oder Sperre verschwindet das Fenster sofort.
  *
  * Die Kippwerte kommen vom Kipp-Hintergrund (TiltBus); er muss als Hintergrund aktiv sein. Vom Fensterinhalt verwendet
- * wird nur der Paketname der App im Vordergrund. Kein Internet, nichts wird gespeichert.
+ * wird nur der Paketname der App im Vordergrund. Nichts wird gespeichert oder gesendet.
  */
 public final class PixelTiltService extends AccessibilityService implements TiltBus.Listener {
     private static final String TAG = "KippPixel";
