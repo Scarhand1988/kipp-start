@@ -166,6 +166,9 @@ public final class TiltWallpaperService extends WallpaperService {
             else baseResetPending = true;
             scheduleFrame();
         };
+        private final Runnable settle = () -> {
+            if (listening) sensorHandler.post(tracker::settle);
+        };
         // Seitenwechsel: 0 = auf einer Seite, 1 = mitten zwischen zwei Seiten
         private volatile float pageSwipe;
         // Entsperr-Animation
@@ -263,6 +266,7 @@ public final class TiltWallpaperService extends WallpaperService {
             if (!isPreview()) {
                 TiltBus.addHomeObserver(homeObserver);
                 TiltBus.setNeutralHandler(neutral);
+                TiltBus.setSettleHandler(settle);
                 IntentFilter filter = new IntentFilter();
                 filter.addAction(Intent.ACTION_SCREEN_OFF);
                 filter.addAction(Intent.ACTION_USER_PRESENT);
@@ -358,6 +362,7 @@ public final class TiltWallpaperService extends WallpaperService {
             }
             TiltBus.removeHomeObserver(homeObserver);
             TiltBus.clearNeutralHandler(neutral);
+            TiltBus.clearSettleHandler(settle);
             syncSensor();
             stopFrames();
             preferences.unregisterOnSharedPreferenceChangeListener(this);
@@ -433,6 +438,7 @@ public final class TiltWallpaperService extends WallpaperService {
             frost = preferences.getBoolean(PhotoStore.FROST, true);
             shift = preferences.getBoolean(PhotoStore.SHIFT, false);
             plane = SoftFocus.clamp01(preferences.getFloat(PhotoStore.PLANE, PhotoStore.PLANE_DEFAULT));
+            tracker.setHold(preferences.getFloat(PhotoStore.HOLD_SECONDS, TiltTracker.HOLD_DEFAULT));
             subject3d = preferences.getBoolean(PhotoStore.SUBJECT_3D, true);
             parallax = preferences.getBoolean(PhotoStore.PARALLAX, false);
             unlockAnimation = preferences.getBoolean(PhotoStore.UNLOCK, true);

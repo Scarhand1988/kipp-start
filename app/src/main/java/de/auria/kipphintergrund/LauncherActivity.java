@@ -1033,6 +1033,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         @Override public boolean dispatchTouchEvent(MotionEvent ev) {
             lastX = ev.getX();
             lastY = ev.getY();
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) TiltBus.requestSettle(); // 0.50: beim Benutzen scharf
             return super.dispatchTouchEvent(ev);
         }
 

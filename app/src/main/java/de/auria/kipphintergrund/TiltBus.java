@@ -109,6 +109,18 @@ final class TiltBus {
     static void removeHomeObserver(Runnable observer) { homeObservers.remove(observer); }
 
     private static Runnable neutral;
+    private static Runnable settle;
+
+    /** 0.50: Berührung des Startbildschirms – der Hintergrund nimmt die jetzige Haltung weich als gerade. */
+    static void setSettleHandler(Runnable handler) { settle = handler; }
+
+    static void clearSettleHandler(Runnable handler) {
+        if (settle == handler) settle = null;
+    }
+
+    static void requestSettle() {
+        if (settle != null) settle.run();
+    }
 
     /** 0.17: Der Hintergrund meldet hier, wie er die jetzige Haltung als „gerade“ übernimmt. */
     static void setNeutralHandler(Runnable handler) {

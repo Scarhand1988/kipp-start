@@ -189,6 +189,7 @@ public final class MotionCheck {
 
         // 0.49: Fünf Sekunden schräg gehalten (Hand zittert) – der Nullpunkt bleibt, danach steht das Bild wieder genau gerade
         TiltTracker lock = new TiltTracker();
+        lock.setHold(6f);
         for (int i = 0; i <= 800; i++) {
             double t = i / 100.0;
             double angle = 35 * (ramp(t, .5, .8) - ramp(t, 5.8, 6.1)) + .4 * Math.sin(t * 40) * (t > 1 && t < 5.5 ? 1 : 0);
@@ -200,6 +201,26 @@ public final class MotionCheck {
         lock = new TiltTracker();
         play(lock, t -> mul(rx(65), ry(70 * ramp(t, .5, 1))), 2);
         require(Math.abs(Math.toDegrees(lock.angleX())) > 65, "Bei 70° bleibt der Nullpunkt");
+
+        // 0.50: Voreinstellung 3 s – zwei Sekunden schräg bleibt der Nullpunkt, nach gut fünf ist wieder alles scharf
+        for (float hold : new float[] {1f, 3f, 10f}) {
+            lock = new TiltTracker();
+            lock.setHold(hold);
+            r = play(lock, t -> mul(rx(65), ry(30 * ramp(t, .2, .4))), hold + 3.5);
+            require(Math.abs(r[(int) (100 * (hold + .1))][0]) > .99f, "Bis " + hold + " s bleibt es unscharf");
+            require(r[r.length - 1][0] == 0, "Bald nach " + hold + " s wieder scharf");
+        }
+        // Berühren: jetzige Haltung in gut einer halben Sekunde gerade, ohne Sprung
+        lock = new TiltTracker();
+        play(lock, t -> mul(rx(65), ry(30 * ramp(t, .2, .4))), 1);
+        lock.settle();
+        float beforeStep = lock.x();
+        for (int i = 1; i <= 60; i++) {
+            lock.update(vector(mul(rx(65), ry(30))), 1_000_000_000L + i * 10_000_000L);
+            require(Math.abs(lock.x() - beforeStep) < .15f, "Kein Sprung beim Berühren");
+            beforeStep = lock.x();
+        }
+        require(lock.x() == 0, "Nach dem Berühren scharf (" + lock.x() + ")");
 
         // Kurzes Kippen wie in der Referenz: halten, dann ohne Gegenbewegung zurück.
         for (int hz : new int[]{25, 60, 100, 120}) {

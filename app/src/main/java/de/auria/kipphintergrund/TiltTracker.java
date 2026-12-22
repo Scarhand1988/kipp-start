@@ -36,11 +36,14 @@ final class TiltTracker {
     private float heldY;
     private boolean ready;
     private long lastNanos;
-    // 0.49: Der Nullpunkt bleibt beim Kippen fest. Erst wer das Handy mindestens 6 s anders und davon die letzten 3 s
-    // ruhig hält (oder nach 15 s in Bewegung), bekommt diese Haltung weich als neue Ruhestellung. Vorher schon nach 1,8 s.
-    private static final long GESTURE_NS = 6_000_000_000L;
-    private static final long STILL_NS = 3_000_000_000L;
-    private static final long LONG_NS = 15_000_000_000L;
+    // 0.50: Der Nullpunkt bleibt beim Kippen fest, bis das Handy holdNs lang anders und davon die zweite Hälfte ruhig
+    // gehalten wird (oder nach der 2,5-fachen Zeit in Bewegung). Dann wird diese Haltung zügig zur neuen Ruhestellung.
+    static final float HOLD_DEFAULT = 3f;
+    /** So schnell wird das Bild danach wieder scharf (Zeitkonstante), beim Antippen noch schneller. */
+    private static final float RELEASE_SECONDS = .45f;
+    private static final float SETTLE_SECONDS = .12f;
+    private volatile long holdNs = (long) (HOLD_DEFAULT * 1e9f);
+    private boolean settling;
     /** Abstand zweier Lagen, ab dem das Handy als bewegt gilt (etwa 4°, Zittern der Hand zählt nicht). */
     private static final float STILL_DELTA = .035f;
     private final float[] stillRef = new float[4];
@@ -51,9 +54,20 @@ final class TiltTracker {
     private float angleX;
     private float angleY;
 
+    /** Wie lange eine gekippte Haltung unscharf bleibt, bevor sie als gerade gilt (Sekunden). */
+    void setHold(float seconds) {
+        holdNs = (long) (Math.max(.5f, Math.min(20f, seconds)) * 1e9f);
+    }
+
+    /** Wer den Startbildschirm berührt, will ihn benutzen: jetzige Haltung sofort weich als gerade nehmen. */
+    void settle() {
+        settling = true;
+    }
+
     /** Neu ansetzen (z. B. wenn der Startbildschirm wieder erscheint). Die Entsperr-Haltung bleibt. */
     void reset() {
         ready = false;
+        settling = false;
         lastNanos = 0;
         targetX = targetY = angleX = angleY = 0;
     }
@@ -141,8 +155,12 @@ final class TiltTracker {
         angleX = MotionMath.angle(-roll);
         angleY = MotionMath.angle(pitch);
 
+        float follow = FOLLOW_SECONDS;
         if (targetX == 0f && targetY == 0f) {
             gestureStart = -1L;
+            settling = false;
+        } else if (settling) {
+            follow = SETTLE_SECONDS;
         } else {
             if (gestureStart < 0L) {
                 gestureStart = timestampNanos;
@@ -153,13 +171,15 @@ final class TiltTracker {
                 stillSince = timestampNanos;
             }
             long elapsed = timestampNanos - gestureStart;
-            long over = Math.max(elapsed - LONG_NS, Math.min(elapsed - GESTURE_NS, timestampNanos - stillSince - STILL_NS));
+            long hold = holdNs;
+            long over = Math.max(elapsed - hold * 5 / 2, Math.min(elapsed - hold, timestampNanos - stillSince - hold / 2));
             if (over < 0) return;
             // Die Nachführung über 250 ms weich einblenden.
             seconds *= Math.min(1f, over / 250_000_000f);
+            follow = RELEASE_SECONDS;
         }
         // Ruhestellung langsam der Haltung folgen lassen
-        float k = 1f - (float) Math.exp(-seconds / FOLLOW_SECONDS);
+        float k = 1f - (float) Math.exp(-seconds / follow);
         for (int i = 0; i < 4; i++) ref[i] += (cur[i] - ref[i]) * k;
         normalize(ref);
     }

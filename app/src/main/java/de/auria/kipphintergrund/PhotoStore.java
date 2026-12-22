@@ -40,6 +40,7 @@ final class PhotoStore {
     static final String SUBJECT_3D = "subject_3d";
     /** 0.35: Motiv verschiebt sich beim Kippen leicht gegen den Hintergrund (Standard: aus). */
     static final String PLANE = "plane_strength"; // 0.49: Bild bleibt beim seitlichen Kippen stehen, 0 = klebt am Display … 1 = wie im Video
+    static final String HOLD_SECONDS = "neutral_hold"; // 0.50: so lange bleibt eine gekippte Haltung unscharf
     static final float PLANE_DEFAULT = .5f;
     static final String PARALLAX = "parallax";
     /** Ab 0.11 wird das Foto als JPEG gespeichert: deutlich kleiner und schneller zu laden als PNG. */

@@ -358,6 +358,22 @@ public final class SetupActivity extends Activity implements android.hardware.Se
         });
         p.addView(sliderRow("Unschärfe beim Kippen", blurLabel, blur, "Ganz links = aus. Die Vorschau oben zeigt die volle Neigung."));
 
+        // 0.50: Wie lange eine gekippte Haltung unscharf bleibt, bevor sie als gerade gilt
+        int hold = Math.max(1, Math.min(10, Math.round(preferences.getFloat(PhotoStore.HOLD_SECONDS, TiltTracker.HOLD_DEFAULT))));
+        TextView holdLabel = badge(hold + " s");
+        SeekBar holdBar = copperSlider(9, hold - 1);
+        holdBar.setContentDescription("Wieder scharf nach");
+        holdBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar view, int value, boolean fromUser) {
+                holdLabel.setText((value + 1) + " s");
+                if (fromUser) preferences.edit().putFloat(PhotoStore.HOLD_SECONDS, value + 1f).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar view) {}
+            @Override public void onStopTrackingTouch(SeekBar view) {}
+        });
+        p.addView(sliderRow("Wieder scharf nach", holdLabel, holdBar,
+                "Hältst du das Handy so lange schräg, gilt das als gerade und alles wird scharf. Antippen macht sofort scharf."));
+
         p.addView(row("Unschärfe bleibt", "bis du in die Haltung vom Entsperren zurückkippst",
                 prefSwitch(preferences, PhotoStore.HOLD_BLUR, false)));
         p.addView(row("Farben verblassen", "Das Bild tritt beim Neigen dunkel und farblos zurück.",
