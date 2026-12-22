@@ -22,7 +22,7 @@
 
 ## Datenschutz
 
-Die App fordert **keinen Internetzugriff** an. Die freiwillige Bedienungshilfe für den Pixel-Launcher (ab 0.45) verwendet vom Fensterinhalt nur den Namen der App im Vordergrund. Ihre Bildschirmfotos des Startbildschirms bleiben im Speicher und werden weder gespeichert noch gesendet. Bei Apps außerhalb des Play Store sperrt Android den Schalter zunächst: App-Info → ⋮ → „Eingeschränkte Einstellungen zulassen“. Dein Foto bleibt im privaten Speicher der App auf deinem Handy. Es gibt keine Werbung, kein Konto und keine Analyse.
+Die App nutzt das Internet **nur für Updates** (ab 0.48): Sie fragt höchstens alle 12 Stunden bei GitHub nach der neuesten Version und lädt sie nach deiner Zustimmung. Das lässt sich abschalten; verschlüsselte Verbindungen zu anderen Adressen sind in der App gesperrt. GitHub sieht dabei wie bei jedem Aufruf die IP-Adresse. Die freiwillige Bedienungshilfe für den Pixel-Launcher (ab 0.45) verwendet vom Fensterinhalt nur den Namen der App im Vordergrund. Ihre Bildschirmfotos des Startbildschirms bleiben im Speicher und werden weder gespeichert noch gesendet. Bei Apps außerhalb des Play Store sperrt Android den Schalter zunächst: App-Info → ⋮ → „Eingeschränkte Einstellungen zulassen“. Dein Foto bleibt im privaten Speicher der App auf deinem Handy. Es gibt keine Werbung, kein Konto und keine Analyse.
 
 Die iPhone-Web-App speichert dein Foto und deine Einstellungen nur im Speicher des Browsers auf deinem iPhone, es wird nichts hochgeladen. Sie liegt auf GitHub Pages; GitHub speichert beim Aufruf, wie bei jeder Pages-Seite, die IP-Adresse aus Sicherheitsgründen ([GitHub-Hinweis](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)).
 
@@ -37,7 +37,7 @@ Voraussetzung: **Android 12 oder neuer**.
 
 **Zurück zum alten Startbildschirm:** Im Kipp-Start-Menü „Anderen Startbildschirm wählen“ tippen. Alternativ geht es in den Android-Einstellungen bei den Standard-Apps.
 
-**Updates:** Neue Versionen erscheinen unter [Releases](https://github.com/Scarhand1988/kipp-start/releases). Die neue `Kipp-Start.apk` installiert sich einfach über die alte, deine Einstellungen bleiben erhalten.
+**Updates:** Neue Versionen erscheinen unter [Releases](https://github.com/Scarhand1988/kipp-start/releases). Ab 0.48 meldet sich die App selbst, wenn es eine neue gibt: „Jetzt installieren“ tippen und die Android-Nachfrage bestätigen. Beim ersten Mal musst du „Aus dieser Quelle zulassen“ einschalten. Von Hand geht es weiter: Die neue `Kipp-Start.apk` installiert sich einfach über die alte, deine Einstellungen bleiben erhalten.
 
 ## iPhone
 
@@ -86,5 +86,5 @@ Die iPhone-Web-App liegt im Ordner `web/`. Ändert sich dort etwas, prüft `web/
 - **Download:** [latest release](https://github.com/Scarhand1988/kipp-start/releases/latest) → `Kipp-Start.apk` (Android 12+). Early beta, developed on a Pixel 7.
 - **Setup:** Install the APK. Open the **Kipp-Hintergrund** app and tap “Effekt aktivieren”. It guides you through picking a photo, confirming Kipp-Start as your home app and setting the wallpaper. The app is in German for now.
 - **iPhone:** web app at [https://scarhand1988.github.io/kipp-start/](https://scarhand1988.github.io/kipp-start/). Open it in Safari, tap Share → “Add to Home Screen”, pick a photo and allow motion access. The tilt effect works inside the app only, because iOS does not allow third-party live wallpapers or home screens.
-- **Privacy:** no internet permission, no ads, no account. Your photo stays on your phone.
+- **Privacy:** internet is used only to check GitHub for updates (can be turned off), no ads, no account. Your photo stays on your phone.
 - **License:** MIT.
