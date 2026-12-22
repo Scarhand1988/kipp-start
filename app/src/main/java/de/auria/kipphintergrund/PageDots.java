@@ -25,6 +25,10 @@ final class PageDots extends View {
         if (this.count == count && Math.abs(this.position - position) < .001f) return;
         this.count = count;
         this.position = position;
+        // 0.50: wie beim Pixel-Launcher nur beim Blättern zu sehen
+        animate().cancel();
+        setAlpha(1f);
+        animate().alpha(0f).setStartDelay(1200).setDuration(400).start();
         invalidate();
     }
 

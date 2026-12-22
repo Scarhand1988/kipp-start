@@ -1,5 +1,32 @@
 # Änderungsverlauf
 
+## 0.50 – Aufbau wie der Pixel-Launcher
+
+- **Raster 5 × 6 und 5 Symbole im Dock** (vorher 4 × 6 und 4). Abstände, Größen und Ränder sind an Bildschirmfotos vom Pixel 10 gemessen. Dock und Spalten stehen genau übereinander.
+- **Runde Symbole mit Namen darunter.** Alte, nicht anpassbare Symbole stehen auf einem weißen Kreis.
+- **Suchleiste unter dem Dock** statt „Suche“ darüber: Antippen öffnet die Google-Suche (ohne Google-App die eigene App-Übersicht), rechts Sprachsuche und, falls installiert, Google Lens.
+- **„Auf einen Blick“:** Datum oben auf der ersten Seite, Antippen öffnet den Kalender. Nur wenn die oberste Reihe dort frei ist; abschaltbar.
+- **Ordner:** dunkler Kreis mit runden Mini-Symbolen (3 im Dreieck, 4 im Quadrat). Geöffnet liegt die Karte über dem Symbol, der Name steht unten. Unbenannte Ordner haben keinen Text mehr.
+- **App-Übersicht:** dunkles Blatt mit Suchfeld, oben eine Reihe oft gestarteter Apps, darunter „Alle Apps“ in 5 Spalten. Gezählt werden nur Starts aus Kipp-Start. Die Zählung bleibt auf dem Handy und kommt nicht in die Sicherung.
+- **Blättern** folgt jetzt von Anfang an dem Finger. „Blättern mit Absatz“ gibt es weiter als Schalter.
+- **Neue Grundeinstellungen** (Namen an, Absatz aus) gelten nur, wenn du den jeweiligen Schalter nie selbst umgelegt hast.
+- **Nichts geht verloren:** Seiten, Ordner, Widgets und Dock bleiben, wo sie sind; rechts kommt eine freie Spalte dazu, im Dock ein freier Platz.
+- **Sicherung:** Dateien aus älteren Versionen lassen sich weiter einlesen. Neue Dateien lehnen ältere App-Versionen ab, weil dort die fünfte Spalte fehlt.
+- Neue automatische Prüfungen (`checks/PixelLayoutCheck`).
+- **Widgets:** ohne zusätzlichen Rand, also gleich groß wie im Pixel-Launcher. Im Menü eines Widgets (lange drücken) öffnet „Einrichten“ dessen eigene Einstellungen, bei der Google-Uhr zum Beispiel „Transparent“.
+- **Unschärfe endet früher:** Hältst du das Handy länger schräg, wird nach etwa drei Sekunden zügig wieder alles scharf (Regler „Wieder scharf nach“ unter Kippen, 1 bis 10 Sekunden). Berührst du den Startbildschirm, wird er sofort scharf.
+
+## 0.49 – Bild bleibt auf dem Nullpunkt
+
+- **Wie im Video:** Beim seitlichen Kippen bleiben Bild, Symbole, Widgets, Dock und Einstellungsblatt zusammen im Raum stehen, das Handy kippt davor weg. An der weggekippten Kante bleibt alles an seinem Platz, die nahe Seite rutscht hinter den Rand. Bisher klebte alles am Display und wurde nur unscharf.
+- **Regler „Bild bleibt auf dem Nullpunkt“** unter Kippen: von „aus“ (klebt am Display) bis 100 % (wie im Video gemessen). Voreingestellt sind 50 %, weil es auf dem Pixel 10 in der Hand bei 100 % langgezogen wirkte.
+- Vor und zurück wird nichts verzogen, dort kommen wie bisher nur Unschärfe und Abdunklung.
+- **Der Nullpunkt bleibt länger fest:** Bisher galt eine schräge Haltung schon nach knapp zwei Sekunden als neue Ruhestellung. Jetzt später, siehe Regler „Wieder scharf nach“ in 0.50.
+- Beim sehr starken Kippen (60 bis 80°) springt das Bild nicht mehr auf „gerade“ zurück.
+- Nachgemessen: Display im Video entzerrt, Lage der Symbole gerade und gekippt verglichen. Die Rechnung (`Plane3d`) trifft sie auf 3 % genau.
+- Tippen trifft auch gekippt das Symbol unter dem Finger. Wirkt nur mit Kipp-Start als Startbildschirm.
+- Neue automatische Prüfungen (`checks/PlaneCheck`, dazu in `MotionCheck`).
+
 ## 0.48 – Updates direkt in der App
 
 - **Automatische Update-Suche** wie bei Sunrise Clock: Beim Öffnen der App oder des Startbildschirms sieht Kipp-Start höchstens alle 12 Stunden bei GitHub nach. Gibt es eine neue Version, erscheint „Update verfügbar“. „Jetzt installieren“ lädt sie, danach fragt Android einmal nach.

@@ -27,7 +27,8 @@ import org.json.JSONObject;
  */
 final class Backup {
     static final String FORMAT = "kipp-start-sicherung";
-    static final int VERSION = 1;
+    /** 2 seit 0.50 (5 Spalten, 5 Dock-Plätze): ältere App-Versionen würden die fünfte Spalte verlieren. Sicherungen mit 1 bleiben lesbar. */
+    static final int VERSION = 2;
     /** Größte Sicherungsdatei, die eingelesen wird (Foto mit bis zu 3200 px passt bequem hinein). */
     static final int MAX_BYTES = 40 * 1024 * 1024;
 

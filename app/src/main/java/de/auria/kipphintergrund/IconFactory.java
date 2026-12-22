@@ -12,12 +12,14 @@ import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 
 /**
- * Zeichnet App-Symbole als abgerundetes Quadrat wie im Video (neu in 0.12).
+ * Zeichnet App-Symbole als Kreis wie der Pixel-Launcher (seit 0.50, vorher abgerundetes Quadrat).
  * Adaptive Symbole werden selbst zugeschnitten; „Glanzrand“ legt einen hellen Rand von oben auf.
  */
 final class IconFactory {
-    /** Eckenradius als Anteil der Symbolgröße. */
-    static final float CORNER = .225f;
+    /** Eckenradius als Anteil der Symbolgröße: .5 = Kreis. */
+    static final float CORNER = .5f;
+    /** Alte, nicht anpassbare Symbole stehen verkleinert auf einem weißen Kreis. */
+    static final float LEGACY = .58f;
 
     private IconFactory() {}
 
@@ -57,7 +59,11 @@ final class IconFactory {
                 canvas.drawRoundRect(rim, radius - stroke / 2, radius - stroke / 2, paint);
             }
         } else if (drawable != null) {
-            drawable.setBounds(0, 0, size, size);
+            Paint white = new Paint(Paint.ANTI_ALIAS_FLAG);
+            white.setColor(Color.WHITE);
+            canvas.drawCircle(size / 2f, size / 2f, size / 2f, white);
+            int edge = Math.round(size * (1f - LEGACY) / 2f);
+            drawable.setBounds(edge, edge, size - edge, size - edge);
             drawable.draw(canvas);
         }
         return bitmap;

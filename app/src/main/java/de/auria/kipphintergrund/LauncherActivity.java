@@ -57,13 +57,14 @@ import java.util.concurrent.Executors;
  * zusammen mit dem Hintergrund verschwimmen und dunkler werden (Werte kommen per TiltBus vom Hintergrund).
  */
 public final class LauncherActivity extends Activity implements Workspace.Callbacks, DrawerView.Callbacks,
-        SettingsSheet.Callbacks, WidgetView.LongPress, TiltBus.Listener {
+        SettingsSheet.Callbacks, SearchBar.Callbacks, WidgetView.LongPress, TiltBus.Listener {
     private static final int HOST_ID = 2611;
     private static final int REQUEST_BIND = 41;
     private static final int REQUEST_CONFIGURE = 42;
     private static final int REQUEST_EXPORT = 43;
     private static final int REQUEST_IMPORT = 44;
     private static final int REQUEST_RESTORE_BIND = 45;
+    private static final int REQUEST_RECONFIGURE = 46;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -87,7 +88,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     private final SharedPreferences.OnSharedPreferenceChangeListener measureListener = (shared, key) -> {
         if (PhotoStore.MEASURE.equals(key)) syncMeter();
     };
-    private FrameLayout content;
+    private PlaneLayout content;
     private Workspace workspace;
     private LinearLayout bottomBar;
     private PageDots dots;
@@ -125,7 +126,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     /** 0.30: je Symbol/Widget der zuletzt gesetzte Effekt {blur, dim}. */
     private final java.util.WeakHashMap<View, int[]> depthState = new java.util.WeakHashMap<>();
     private final ArrayList<View> depthTouched = new ArrayList<>();
-    private TextView searchPill;
+    private SearchBar searchBar;
     private final int[] depthOrigin = new int[2];
     private final int[] depthAt = new int[2];
     private int appliedDim;
@@ -217,6 +218,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             case SettingsSheet.GLOW_TILT:
             case SettingsSheet.GLOW_TAP:
             case SettingsSheet.APP_TRANSITION:
+            case SettingsSheet.GLANCE:
                 onLauncherSetting(key, shared.getBoolean(key, SettingsSheet.standard(key)));
                 break;
             case SettingsSheet.PAGE_STYLE:
@@ -245,12 +247,12 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         labelsOn = prefs.getBoolean(SettingsSheet.LABELS, SettingsSheet.LABELS_DEFAULT);
         glowOn = prefs.getBoolean(SettingsSheet.GLOW, SettingsSheet.GLOW_DEFAULT);
         unlockOn = prefs.getBoolean(SettingsSheet.UNLOCK, true);
-        detentOn = prefs.getBoolean(SettingsSheet.DETENT, true);
+        detentOn = prefs.getBoolean(SettingsSheet.DETENT, SettingsSheet.DETENT_DEFAULT);
     }
 
     private void buildViews() {
         root = new DragLayer(this);
-        content = new FrameLayout(this);
+        content = new PlaneLayout(this);
         content.setClipChildren(false);
         root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -265,28 +267,11 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         bottomBar.setOrientation(LinearLayout.VERTICAL);
         bottomBar.setClipChildren(false);
         dots = new PageDots(this);
-        bottomBar.addView(dots, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(14)));
-
-        // „Suche“ über dem Dock wie im Video
-        searchPill = new TextView(this);
-        searchPill.setText("Suche");
-        searchPill.setTextColor(0xE6FFFFFF);
-        searchPill.setTextSize(13);
-        searchPill.setGravity(Gravity.CENTER);
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(0x553C3936);
-        pill.setCornerRadius(dp(15));
-        searchPill.setBackground(new android.graphics.drawable.InsetDrawable(pill, 0, dp(10), 0, dp(10)));
-        searchPill.setPadding(dp(22), 0, dp(22), 0);
-        searchPill.setOnClickListener(v -> openDrawer(true));
-        LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
-        pillParams.gravity = Gravity.CENTER_HORIZONTAL;
-        pillParams.topMargin = -dp(2);
-        bottomBar.addView(searchPill, pillParams);
+        bottomBar.addView(dots, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LauncherMath.DOTS_DP)));
 
         dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
-        dock.setPadding(dp(10), 0, dp(10), 0);
+        dock.setPadding(dp(LauncherMath.PAGE_SIDE_DP), 0, dp(LauncherMath.PAGE_SIDE_DP), 0);
         for (int i = 0; i < LauncherMath.DOCK; i++) {
             IconView view = new IconView(this, iconSize);
             view.dockSlot = i;
@@ -295,7 +280,12 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             dockViews[i] = view;
             dock.addView(view, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         }
-        bottomBar.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(84)));
+        bottomBar.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LauncherMath.DOCK_DP)));
+        // 0.50: Suchleiste unter dem Dock wie beim Pixel-Launcher
+        searchBar = new SearchBar(this, this);
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LauncherMath.SEARCH_DP));
+        searchParams.setMargins(dp(LauncherMath.SEARCH_SIDE_DP), dp(LauncherMath.SEARCH_TOP_DP), dp(LauncherMath.SEARCH_SIDE_DP), 0);
+        bottomBar.addView(searchBar, searchParams);
         content.addView(bottomBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
 
@@ -330,7 +320,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             insetTop = bars.top;
             meterParams.topMargin = bars.top + dp(6);
             meterParams.rightMargin = dp(8);
-            if (undoParams != null) undoParams.bottomMargin = bars.bottom + dp(150);
+            if (undoParams != null) undoParams.bottomMargin = bars.bottom + dp(170);
             insetBottom = bars.bottom;
             applyInsets();
             return insets;
@@ -347,9 +337,10 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     }
 
     private void applyInsets() {
-        bottomBar.setPadding(0, 0, 0, insetBottom + dp(6));
-        int bottomHeight = dp(14) + dp(2) + dp(30) + dp(12) + dp(84) + insetBottom + dp(6);
-        workspace.setPagePadding(dp(10), insetTop + dp(LauncherMath.PAGE_TOP_DP), dp(10), bottomHeight);
+        bottomBar.setPadding(0, 0, 0, insetBottom + dp(LauncherMath.SEARCH_BOTTOM_DP));
+        int bottomHeight = insetBottom + dp(LauncherMath.bottomDp() + LauncherMath.DOTS_TOP_DP);
+        int side = dp(LauncherMath.PAGE_SIDE_DP);
+        workspace.setPagePadding(side, insetTop + dp(LauncherMath.PAGE_TOP_DP), side, bottomHeight);
         drawer.setInsets(insetTop, insetBottom);
         sheet.setInsets(insetTop, insetBottom);
         dropBar.setPadding(0, insetTop, 0, 0);
@@ -369,11 +360,83 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
                 if (isDestroyed() || generation != loadGeneration) return;
                 index = loaded;
                 if (model.fresh && !index.isEmpty()) seedDefaults();
+                if (!restoring && syncGlance()) model.save(LauncherActivity.this);
                 seedClockOnce();
+                searchBar.setLensAvailable(lensApp() != null);
                 drawer.setApps(index.apps);
                 bindAll();
             });
         });
+    }
+
+    private long glanceHint;
+
+    /** 0.50: „Auf einen Blick“ hinlegen, wenn der Schalter an und die oberste Reihe frei ist, sonst wegnehmen. true = geändert. */
+    private boolean syncGlance() {
+        boolean on = prefs.getBoolean(SettingsSheet.GLANCE, true);
+        HomeModel.Item glance = model.glance();
+        if (on && glance == null && model.glanceFits()) {
+            model.items.add(HomeModel.Item.glance());
+            return true;
+        }
+        if (!on && glance != null) {
+            model.items.remove(glance);
+            return true;
+        }
+        return false;
+    }
+
+    private View glanceView() {
+        GlanceView view = new GlanceView(this);
+        view.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/" + System.currentTimeMillis()))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (ActivityNotFoundException | SecurityException e) {
+                toast("Keine Kalender-App gefunden.");
+            }
+        });
+        return view;
+    }
+
+    // ---------- 0.50: Suchleiste ----------
+
+    private static final String GOOGLE = "com.google.android.googlequicksearchbox";
+
+    private boolean tryStart(Intent intent) {
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            return false;
+        }
+    }
+
+    /** Google-Suche; ohne Google-App die eigene App-Übersicht mit Tastatur. */
+    @Override public void onSearch() {
+        if (tryStart(new Intent("android.search.action.GLOBAL_SEARCH").setPackage(GOOGLE))) return;
+        if (tryStart(new Intent(Intent.ACTION_WEB_SEARCH).setPackage(GOOGLE))) return;
+        openDrawer(true);
+    }
+
+    @Override public void onVoiceSearch() {
+        if (tryStart(new Intent(android.speech.RecognizerIntent.ACTION_WEB_SEARCH).setPackage(GOOGLE))) return;
+        if (tryStart(new Intent(android.speech.RecognizerIntent.ACTION_WEB_SEARCH))) return;
+        toast("Keine Sprachsuche gefunden.");
+    }
+
+    private AppIndex.App lensApp() {
+        return index.firstOf("com.google.ar.lens");
+    }
+
+    @Override public void onLens() {
+        AppIndex.App app = lensApp();
+        if (app == null) return;
+        try {
+            launcherApps.startMainActivity(app.component, app.user, null, null);
+        } catch (RuntimeException e) {
+            toast("Google Lens lässt sich nicht öffnen.");
+        }
     }
 
     /**
@@ -394,15 +457,16 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         prefs.edit().putBoolean(SettingsSheet.CLOCK_SEEDED, true).apply();
     }
 
-    /** Erste Belegung: Telefon, Nachrichten, Browser, Kamera ins Dock, dazu bis zu 16 Apps (oben Platz für Widgets). */
+    /** Erste Belegung: Telefon, Nachrichten, Browser, Galerie, Kamera ins Dock, dazu bis zu 16 Apps (oben Platz für Widgets). */
     private void seedDefaults() {
         String[] defaults = {
                 packageFor(new Intent(Intent.ACTION_DIAL)),
                 Telephony.Sms.getDefaultSmsPackage(this),
                 packageFor(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))),
+                packageFor(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)),
                 packageFor(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))};
         HashSet<ComponentName> used = new HashSet<>();
-        for (int i = 0; i < LauncherMath.DOCK; i++) {
+        for (int i = 0; i < Math.min(LauncherMath.DOCK, defaults.length); i++) {
             AppIndex.App app = index.firstOf(defaults[i]);
             if (app != null && used.add(app.component)) model.dock[i] = app.component;
         }
@@ -465,6 +529,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             return view;
         }
         if (item.type == HomeModel.Item.CLOCK) return clockWidget(item);
+        if (item.type == HomeModel.Item.GLANCE) return glanceView();
         AppWidgetProviderInfo info = widgetManager.getAppWidgetInfo(item.widgetId);
         if (info == null) return missingWidget(item);
         AppWidgetHostView host = widgetHost.createView(this, item.widgetId, info);
@@ -543,6 +608,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         try {
             launcherApps.startMainActivity(icon.app.component, icon.app.user, bounds, options);
             launchedApp = true;
+            LaunchStats.count(this, icon.app.component);
         } catch (RuntimeException e) {
             toast("Die App lässt sich nicht starten.");
         }
@@ -967,6 +1033,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         @Override public boolean dispatchTouchEvent(MotionEvent ev) {
             lastX = ev.getX();
             lastY = ev.getY();
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) TiltBus.requestSettle(); // 0.50: beim Benutzen scharf
             return super.dispatchTouchEvent(ev);
         }
 
@@ -1054,7 +1121,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             } else {
                 int[] dockLocation = new int[2];
                 dock.getLocationInWindow(dockLocation);
-                if (d.kind != Drag.WIDGET && y >= dockLocation[1]) dropOnDock(d, LauncherMath.dockSlot(x, getWidth()));
+                if (d.kind != Drag.WIDGET && y >= dockLocation[1]) dropOnDock(d, LauncherMath.dockSlot(x, getWidth(), dock.getPaddingLeft()));
                 else dropOnPage(d, x, y, gx, gy);
             }
             model.trimPages();
@@ -1148,7 +1215,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     private AppIndex.App folderApp(HomeModel.Item item) {
         ArrayList<AppIndex.App> apps = folderApps(item);
         if (apps.isEmpty()) return null;
-        String title = item.title == null || item.title.trim().isEmpty() ? "Ordner" : item.title.trim();
+        String title = item.title == null ? "" : item.title.trim(); // 0.50: unbenannt = kein Text darunter
         return new AppIndex.App(null, Process.myUserHandle(), title, folderIcon(apps));
     }
 
@@ -1161,34 +1228,27 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         return apps;
     }
 
-    /** Grafit-Kachel mit Kupferrand und bis zu 4 Mini-Symbolen. */
+    /** 0.50: dunkler Kreis mit bis zu 4 runden Mini-Symbolen wie beim Pixel-Launcher. */
     private Bitmap folderIcon(List<AppIndex.App> apps) {
         int size = iconSize;
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG
                 | android.graphics.Paint.FILTER_BITMAP_FLAG);
-        float stroke = Math.max(1f, density * 1.2f);
-        android.graphics.RectF box = new android.graphics.RectF(stroke, stroke, size - stroke, size - stroke);
-        float radius = size * .28f;
-        paint.setColor(0xE62C2F33);
-        canvas.drawRoundRect(box, radius, radius, paint);
-        paint.setStyle(android.graphics.Paint.Style.STROKE);
-        paint.setStrokeWidth(stroke);
-        paint.setColor(0xB3D9A066);
-        canvas.drawRoundRect(box, radius, radius, paint);
-        paint.setStyle(android.graphics.Paint.Style.FILL);
+        paint.setColor(0xE61F2322);
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint);
+        paint.setColor(0xFFFFFFFF);
         int count = LauncherMath.folderPreviewCount(apps.size());
-        float pad = size * .17f;
-        float gap = size * .06f;
-        float mini = (size - 2 * pad - gap) / 2f;
+        float half = size * LauncherMath.FOLDER_MINI / 2f;
+        float[] spot = new float[2];
         android.graphics.RectF dst = new android.graphics.RectF();
         for (int i = 0; i < count; i++) {
             Bitmap icon = apps.get(i).icon;
             if (icon == null) continue;
-            float left = pad + (i % 2) * (mini + gap);
-            float top = pad + (i / 2) * (mini + gap);
-            dst.set(left, top, left + mini, top + mini);
+            LauncherMath.folderSpot(i, count, spot);
+            float cx = size * (.5f + spot[0]);
+            float cy = size * (.5f + spot[1]);
+            dst.set(cx - half, cy - half, cx + half, cy + half);
             canvas.drawBitmap(icon, null, dst, paint);
         }
         return bitmap;
@@ -1202,7 +1262,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             return;
         }
         if (target.type != HomeModel.Item.APP || component.equals(target.component)) return;
-        HomeModel.Item folder = HomeModel.Item.folder("Ordner", target.page, target.x, target.y);
+        HomeModel.Item folder = HomeModel.Item.folder("", target.page, target.x, target.y);
         folder.folder.add(target.component);
         folder.folder.add(component);
         int at = model.items.indexOf(target);
@@ -1222,20 +1282,26 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         openFolderItem = item;
         folderSource = source;
         folderScrim = new FrameLayout(this);
-        folderScrim.setBackgroundColor(0x99000000);
+        folderScrim.setBackgroundColor(0x66000000);
         folderScrim.setOnClickListener(v -> closeFolder());
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(KippStyle.sheet(dp(26)));
-        card.setElevation(dp(16));
-        card.setPadding(dp(16), dp(14), dp(16), dp(16));
+        GradientDrawable cardShape = new GradientDrawable();
+        cardShape.setColor(0xFF1F2322);
+        cardShape.setCornerRadius(dp(28));
+        card.setBackground(cardShape);
+        card.setElevation(dp(8));
+        card.setPadding(dp(8), dp(16), dp(8), 0);
         card.setClickable(true);
+        card.setFocusableInTouchMode(true); // sonst nähme der Name den Fokus und die Karte rutschte beim Öffnen hoch
 
         folderTitle = new android.widget.EditText(this);
-        folderTitle.setText(item.title == null || item.title.isEmpty() ? "Ordner" : item.title);
+        folderTitle.setText(item.title == null ? "" : item.title);
+        folderTitle.setHint("Namen eingeben");
+        folderTitle.setHintTextColor(KippStyle.SUB);
         folderTitle.setTextColor(KippStyle.TEXT);
-        folderTitle.setTextSize(18);
+        folderTitle.setTextSize(16);
         folderTitle.setSingleLine(true);
         folderTitle.setGravity(Gravity.CENTER);
         folderTitle.setBackground(null);
@@ -1246,18 +1312,10 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             hideKeyboard(folderTitle);
             return false;
         });
-        card.addView(folderTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
-        View line = new View(this);
-        line.setBackgroundColor(0x55D9A066);
-        LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(dp(40), Math.max(1, dp(2)));
-        lineParams.gravity = Gravity.CENTER_HORIZONTAL;
-        lineParams.bottomMargin = dp(10);
-        card.addView(line, lineParams);
-
         ArrayList<AppIndex.App> apps = folderApps(item);
         int columns = LauncherMath.folderColumns(apps.size());
-        int cellWidth = dp(76);
-        int cellHeight = labelsOn ? dp(92) : dp(76);
+        int cellWidth = Math.min(dp(79), (root.getWidth() - dp(48)) / columns);
+        int cellHeight = labelsOn ? dp(95) : dp(76);
         LinearLayout row = null;
         for (int i = 0; i < apps.size(); i++) {
             if (i % columns == 0) {
@@ -1279,18 +1337,28 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             });
             row.addView(view, new LinearLayout.LayoutParams(cellWidth, cellHeight));
         }
-        TextView hint = new TextView(this);
-        hint.setText("Lange drücken nimmt eine App heraus");
-        hint.setTextSize(11);
-        hint.setTextColor(KippStyle.SUB);
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, dp(10), 0, 0);
-        card.addView(hint, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Name unten; lange drücken auf eine App nimmt sie heraus
+        card.addView(folderTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
 
+        // Karte über dem Ordner-Symbol, ganz auf dem Bildschirm
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-        card.setMinimumWidth(Math.min(dp(260), root.getWidth() - dp(32)));
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
+        card.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(root.getHeight(), View.MeasureSpec.AT_MOST));
+        int[] at = {root.getWidth() / 2, root.getHeight() / 2};
+        if (source != null && source.isAttachedToWindow()) {
+            source.getLocationInWindow(at);
+            at[0] += source.getWidth() / 2;
+            at[1] += source.getHeight() / 2;
+        }
+        params.leftMargin = LauncherMath.cardStart(at[0], card.getMeasuredWidth(), dp(16), root.getWidth() - dp(16));
+        params.topMargin = LauncherMath.cardStart(at[1], card.getMeasuredHeight(), insetTop + dp(8), root.getHeight() - insetBottom - dp(8));
         folderScrim.addView(card, params);
+        // Der Name steht unten: beim Umbenennen rutscht die Karte über die Tastatur
+        folderTitle.setOnFocusChangeListener((v, focused) -> {
+            float shift = focused ? Math.min(0f, root.getHeight() * .5f - params.topMargin - card.getHeight()) : 0f;
+            card.animate().translationY(Math.max(shift, insetTop + dp(8) - params.topMargin)).setDuration(180).start();
+        });
         root.addView(folderScrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         folderCard = card;
         folderScrim.setAlpha(0f);
@@ -1372,8 +1440,8 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         folderTitle = null;
         openFolderItem = null;
         if (item != null && model.items.contains(item)) {
-            String clean = title.isEmpty() ? "Ordner" : title;
-            if (!clean.equals(item.title)) {
+            String clean = title;
+            if (!clean.equals(item.title == null ? "" : item.title)) {
                 HomeModel before = model.copy();
                 item.title = clean;
                 model.save(this);
@@ -1394,7 +1462,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         HomeModel before = model.copy();
         if (folderTitle != null) {
             String title = folderTitle.getText().toString().trim();
-            folder.title = title.isEmpty() ? "Ordner" : title;
+            folder.title = title;
         }
         folder.folder.remove(component);
         if (folder.folder.size() == 1) {
@@ -1429,6 +1497,9 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     private void showWidgetMenu(WidgetView view, Drag drag) {
         LinearLayout card = newMenuCard();
         card.addView(menuRow(null, "Größe ändern", KippStyle.TEXT, () -> showResize(drag.item)));
+        if (canConfigure(drag.item)) {
+            card.addView(menuRow(null, "Einrichten", KippStyle.TEXT, () -> reconfigure(drag.item)));
+        }
         card.addView(menuRow(null, "Entfernen", KippStyle.COPPER, () -> {
             HomeModel before = model.copy();
             removeDragged(drag);
@@ -1444,6 +1515,23 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         hint.setPadding(dp(14), dp(4), dp(14), dp(6));
         card.addView(hint);
         showMenuCard(card, view);
+    }
+
+    /** 0.50: Hat das Widget eigene Einstellungen, die sich später wieder öffnen lassen (z. B. Uhr „Transparent“)? */
+    private boolean canConfigure(HomeModel.Item item) {
+        if (item == null || item.type != HomeModel.Item.WIDGET) return false;
+        AppWidgetProviderInfo info = widgetManager.getAppWidgetInfo(item.widgetId);
+        return info != null && info.configure != null
+                && (info.widgetFeatures & AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE) != 0;
+    }
+
+    /** Einstellungen des Widgets öffnen. Es liegt schon auf der Seite, Abbrechen ändert nichts. */
+    private void reconfigure(HomeModel.Item item) {
+        try {
+            widgetHost.startAppWidgetConfigureActivityForResult(this, item.widgetId, 0, REQUEST_RECONFIGURE, null);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            toast("Dieses Widget lässt sich nicht einrichten.");
+        }
     }
 
     private LinearLayout resizePanel;
@@ -1851,6 +1939,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     private void finishRestore() {
         restoring = false;
         model.trimPages();
+        syncGlance();
         model.save(this);
         bindAll();
         if (restoreMissingApps.isEmpty() && restoreMissingWidgets == 0) {
@@ -1884,6 +1973,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
 
     private void openDrawer(boolean keyboard) {
         if (sheet.isOpen() || root.isDragging()) return;
+        drawer.setRecent(LaunchStats.top(this, index, LauncherMath.COLUMNS));
         drawer.open(keyboard);
     }
 
@@ -1934,6 +2024,15 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
                 break;
             case SettingsSheet.GLOW:
                 loadApps();
+                break;
+            case SettingsSheet.GLANCE:
+                if (syncGlance()) {
+                    model.save(this);
+                    bindAll();
+                } else if (value && model.glance() == null && SystemClock.uptimeMillis() - glanceHint > 3000) {
+                    glanceHint = SystemClock.uptimeMillis();
+                    toast("Räum zuerst die oberste Reihe der ersten Seite frei.");
+                }
                 break;
             default:
                 onTilt(TiltBus.soft(), TiltBus.dark(), TiltBus.unlock());
@@ -2144,6 +2243,9 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             dark = 0f;
         }
         if (!unlockOn) unlock = 0f;
+        // 0.49: Alles bleibt zusammen mit dem Bild auf dem Nullpunkt stehen; App-Übersicht und Ziehen bleiben gerade
+        boolean fixed = tiltOn && unlock <= 0f && (drawer == null || !drawer.isOpen()) && !root.isDragging();
+        content.setPlane(fixed ? TiltBus.planeX() : 0f, fixed ? TiltBus.planeY() : 0f);
         applyShadows();
         // 0.30: Tiefen-Effekt – statt einer gleichmäßigen Unschärfe bekommt jedes Symbol seine eigene:
         // die Seite in Kipprichtung bleibt scharf und wird etwas größer, die andere verschwimmt wie bisher.
@@ -2219,7 +2321,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
         if (dock != null) {
             for (int i = 0; i < dock.getChildCount(); i++) depthView(dock.getChildAt(i), blurTarget, dimTarget, soft, dx, dy, width, height);
         }
-        depthView(searchPill, blurTarget, dimTarget, soft, dx, dy, width, height);
+        depthView(searchBar, blurTarget, dimTarget, soft, dx, dy, width, height);
         applySheetDepth(blurTarget, dx, dy);
         // Symbole anderer Seiten (nach dem Blättern) wieder auf normal setzen
         java.util.Iterator<java.util.Map.Entry<View, int[]>> it = depthState.entrySet().iterator();

@@ -39,7 +39,7 @@ public final class LauncherCheck {
         require(LauncherMath.span(0, 250, 100, 4) == 3 && LauncherMath.span(0, 205, 100, 4) == 2
                 && LauncherMath.span(0, 5000, 100, 4) == 4 && LauncherMath.span(0, 0, 100, 4) == 1, "Größe aus Mindestmaß");
         boolean[][] used = new boolean[LauncherMath.COLUMNS][LauncherMath.ROWS];
-        require(LauncherMath.fits(used, 0, 0, 4, 6) && !LauncherMath.fits(used, 1, 0, 4, 1) && !LauncherMath.fits(used, 0, 5, 1, 2),
+        require(LauncherMath.fits(used, 0, 0, 5, 6) && !LauncherMath.fits(used, 1, 0, 5, 1) && !LauncherMath.fits(used, 0, 5, 1, 2),
                 "Ränder werden beachtet");
         used[0][0] = used[1][0] = used[0][1] = used[1][1] = true; // 2×2-Widget oben links
         require(!LauncherMath.fits(used, 1, 1, 1, 1) && LauncherMath.fits(used, 2, 0, 2, 2), "Belegte Zellen werden beachtet");
@@ -51,7 +51,8 @@ public final class LauncherCheck {
         require(free != null && (free[0] + free[1] == 2), "Nächster freier Platz neben dem Widget");
         for (int x = 0; x < LauncherMath.COLUMNS; x++) for (int y = 0; y < LauncherMath.ROWS; y++) used[x][y] = true;
         require(LauncherMath.nearestFree(used, 1, 1, 2, 2) == null && LauncherMath.firstFree(used, 1, 1, 0) == null, "Volle Seite erkannt");
-        require(LauncherMath.dockSlot(10, 1080) == 0 && LauncherMath.dockSlot(1079, 1080) == 3 && LauncherMath.dockSlot(600, 1080) == 2,
+        require(LauncherMath.dockSlot(10, 1080, 30) == 0 && LauncherMath.dockSlot(1079, 1080, 30) == 4 && LauncherMath.dockSlot(540, 1080, 30) == 2
+                && LauncherMath.dockSlot(230, 1080, 30) == 0 && LauncherMath.dockSlot(238, 1080, 30) == 1,
                 "Dock-Plätze");
 
         // Gesten
@@ -161,7 +162,7 @@ public final class LauncherCheck {
         require(r != null && r[0] == 2 && r[1] == 1, "Niedriger");
         require(LauncherMath.resize(grid, 0, 0, 2, 2, 0, -1, 1, 2, 4, 6) == null, "Nicht unter das Mindestmaß");
         require(LauncherMath.resize(grid, 0, 0, 2, 2, 1, 0, 1, 1, 2, 6) == null, "Nicht über das Höchstmaß");
-        require(LauncherMath.resize(grid, 2, 0, 2, 2, 1, 0, 1, 1, 4, 6) == null, "Nicht über den rechten Rand");
+        require(LauncherMath.resize(grid, 3, 0, 2, 2, 1, 0, 1, 1, 5, 6) == null, "Nicht über den rechten Rand");
         require(LauncherMath.resize(grid, 0, 4, 2, 2, 0, 1, 1, 1, 4, 6) == null, "Nicht über den unteren Rand");
         require(LauncherMath.resize(grid, 0, 0, 1, 1, -1, 0, 1, 1, 4, 6) == null, "Nie kleiner als 1 Zelle");
         require(LauncherMath.resize(grid, 0, 0, 2, 2, 0, 0, 1, 1, 4, 6) == null, "Kein Schritt, keine Änderung");
@@ -186,10 +187,10 @@ public final class LauncherCheck {
         require(!LauncherMath.backupReadable("", 1, "kipp-start-sicherung", 1)
                 && !LauncherMath.backupReadable(null, 1, "kipp-start-sicherung", 1), "Fremde Datei abgelehnt");
         boolean[][] page = new boolean[LauncherMath.COLUMNS][LauncherMath.ROWS];
-        int[] spot = LauncherMath.restoreSpot(page, 0, 0, 4, 2);
+        int[] spot = LauncherMath.restoreSpot(page, 0, 0, 5, 2);
         require(spot != null && spot[0] == 0 && spot[1] == 0, "Widget kommt an seinen alten Platz");
         page[0][0] = true;
-        spot = LauncherMath.restoreSpot(page, 0, 0, 4, 2);
+        spot = LauncherMath.restoreSpot(page, 0, 0, 5, 2);
         require(spot != null && spot[0] == 0 && spot[1] == 1, "Alter Platz belegt: nächster freier");
         spot = LauncherMath.restoreSpot(page, 3, 5, 2, 2);
         require(spot != null && LauncherMath.fits(page, spot[0], spot[1], 2, 2), "Platz außerhalb des Rasters wird ersetzt");
@@ -275,7 +276,7 @@ public final class LauncherCheck {
         require(Math.abs(tp[0] - 100f) < 1e-3f && tp[1] == 0f, "Nach einer Runde wieder oben");
 
         // 0.39 – Aufbau nach den Standbildern
-        require(LauncherMath.ICON_DP >= 60 && LauncherMath.ICON_DP < (412 - 20) / LauncherMath.COLUMNS - 20, "Symbol groß wie im Video, mit Luft zur Nachbarspalte");
+        require(LauncherMath.ICON_DP < (360 - 2 * LauncherMath.PAGE_SIDE_DP) / LauncherMath.COLUMNS - 10, "Luft zur Nachbarspalte auch auf schmalen Handys");
         require(LauncherMath.CLOCK_CORNER > .15f && LauncherMath.CLOCK_CORNER < .25f, "Uhr-Ecken wie im Standbild");
 
         // 0.40 – Einstellungs-Fenster

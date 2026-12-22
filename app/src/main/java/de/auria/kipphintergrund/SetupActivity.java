@@ -358,10 +358,41 @@ public final class SetupActivity extends Activity implements android.hardware.Se
         });
         p.addView(sliderRow("Unschärfe beim Kippen", blurLabel, blur, "Ganz links = aus. Die Vorschau oben zeigt die volle Neigung."));
 
+        // 0.50: Wie lange eine gekippte Haltung unscharf bleibt, bevor sie als gerade gilt
+        int hold = Math.max(1, Math.min(10, Math.round(preferences.getFloat(PhotoStore.HOLD_SECONDS, TiltTracker.HOLD_DEFAULT))));
+        TextView holdLabel = badge(hold + " s");
+        SeekBar holdBar = copperSlider(9, hold - 1);
+        holdBar.setContentDescription("Wieder scharf nach");
+        holdBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar view, int value, boolean fromUser) {
+                holdLabel.setText((value + 1) + " s");
+                if (fromUser) preferences.edit().putFloat(PhotoStore.HOLD_SECONDS, value + 1f).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar view) {}
+            @Override public void onStopTrackingTouch(SeekBar view) {}
+        });
+        p.addView(sliderRow("Wieder scharf nach", holdLabel, holdBar,
+                "Hältst du das Handy so lange schräg, gilt das als gerade und alles wird scharf. Antippen macht sofort scharf."));
+
         p.addView(row("Unschärfe bleibt", "bis du in die Haltung vom Entsperren zurückkippst",
                 prefSwitch(preferences, PhotoStore.HOLD_BLUR, false)));
         p.addView(row("Farben verblassen", "Das Bild tritt beim Neigen dunkel und farblos zurück.",
                 prefSwitch(preferences, PhotoStore.FROST, true)));
+        // 0.49: Wie stark Bild und Symbole beim seitlichen Kippen im Raum stehen bleiben
+        float plane = SoftFocus.clamp01(preferences.getFloat(PhotoStore.PLANE, PhotoStore.PLANE_DEFAULT));
+        TextView planeLabel = badge(percent(plane));
+        SeekBar planeBar = copperSlider(100, Math.round(plane * 100f));
+        planeBar.setContentDescription("Bild bleibt auf dem Nullpunkt");
+        planeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar view, int value, boolean fromUser) {
+                planeLabel.setText(percent(value / 100f));
+                if (fromUser) preferences.edit().putFloat(PhotoStore.PLANE, value / 100f).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar view) {}
+            @Override public void onStopTrackingTouch(SeekBar view) {}
+        });
+        p.addView(sliderRow("Bild bleibt auf dem Nullpunkt", planeLabel, planeBar,
+                "Beim seitlichen Kippen bleiben Bild und Symbole im Raum stehen. Aus = klebt am Display, 100 % = wie im Video gemessen. Wirkt es langgezogen, weiter nach links (nur Kipp-Start)."));
         p.addView(row("Bild bewegt sich mit", "Aus = das Bild bleibt beim Kippen an seinem Platz, nur Schärfe und Helligkeit ändern sich.",
                 prefSwitch(preferences, PhotoStore.SHIFT, false)));
         p.addView(row("Symbole kippen mit", "Symbole, Widgets und Dock verschwimmen mit (nur Kipp-Start).",
@@ -431,7 +462,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
 
     private void buildPagesPanel(LinearLayout p) {
         p.addView(row("Blättern mit Absatz", "Die Seite bleibt erst stehen und blättert dann weich weiter. Aus: folgt dem Finger.",
-                prefSwitch(launcherPrefs, SettingsSheet.DETENT, true)));
+                prefSwitch(launcherPrefs, SettingsSheet.DETENT, SettingsSheet.DETENT_DEFAULT)));
         p.addView(row("Übergangseffekte", "Die neue Seite blendet unscharf ein und wird in der Mitte klar.",
                 prefSwitch(launcherPrefs, SettingsSheet.TRANSITIONS, true)));
         p.addView(row("Hintergrund beim Blättern unscharf", "Braucht mindestens zwei Seiten.",

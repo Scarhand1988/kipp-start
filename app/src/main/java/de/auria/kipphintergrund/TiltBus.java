@@ -24,6 +24,9 @@ final class TiltBus {
     /** 0.30: Neigungsrichtung -1 … 1 (für den Tiefen-Effekt der Symbole). */
     private static volatile float dirX;
     private static volatile float dirY;
+    /** 0.49: Lage der feststehenden Ebene (Plane3d), Bogenmaß; 0/0 = liegt auf dem Display. */
+    private static volatile float planeX;
+    private static volatile float planeY;
     private static volatile long lastPublish;
     /** 0.45: Kipp-Effekt auf fremdem Startbildschirm (Bedienungshilfe PixelTiltService) – zweiter Empfänger. */
     private static volatile Listener overlay;
@@ -42,9 +45,15 @@ final class TiltBus {
     }
 
     static synchronized void publish(float newSoft, float newDark, float newUnlock, float newDirX, float newDirY) {
+        publish(newSoft, newDark, newUnlock, newDirX, newDirY, 0f, 0f);
+    }
+
+    static synchronized void publish(float newSoft, float newDark, float newUnlock, float newDirX, float newDirY,
+                                     float newPlaneX, float newPlaneY) {
         lastPublish = SystemClock.uptimeMillis();
         if (Math.abs(newSoft - soft) < .002f && Math.abs(newDark - dark) < .002f && Math.abs(newUnlock - unlock) < .002f
                 && Math.abs(newDirX - dirX) < .004f && Math.abs(newDirY - dirY) < .004f
+                && newPlaneX == planeX && newPlaneY == planeY
                 && !(newUnlock == 0 && unlock != 0) && !(newSoft == 0 && soft != 0)) {
             return;
         }
@@ -53,6 +62,8 @@ final class TiltBus {
         unlock = newUnlock;
         dirX = newDirX;
         dirY = newDirY;
+        planeX = newPlaneX;
+        planeY = newPlaneY;
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             Listener l = listener;
             if (l != null) l.onTilt(soft, dark, unlock);
@@ -98,6 +109,18 @@ final class TiltBus {
     static void removeHomeObserver(Runnable observer) { homeObservers.remove(observer); }
 
     private static Runnable neutral;
+    private static Runnable settle;
+
+    /** 0.50: Berührung des Startbildschirms – der Hintergrund nimmt die jetzige Haltung weich als gerade. */
+    static void setSettleHandler(Runnable handler) { settle = handler; }
+
+    static void clearSettleHandler(Runnable handler) {
+        if (settle == handler) settle = null;
+    }
+
+    static void requestSettle() {
+        if (settle != null) settle.run();
+    }
 
     /** 0.17: Der Hintergrund meldet hier, wie er die jetzige Haltung als „gerade“ übernimmt. */
     static void setNeutralHandler(Runnable handler) {
@@ -178,4 +201,8 @@ final class TiltBus {
     static float dirX() { return dirX; }
 
     static float dirY() { return dirY; }
+
+    static float planeX() { return planeX; }
+
+    static float planeY() { return planeY; }
 }

@@ -34,6 +34,12 @@ final class WidgetView extends AppWidgetHostView {
         slop = ViewConfiguration.get(context).getScaledTouchSlop();
     }
 
+    /** 0.50: Android legt um jedes Widget einen Rand. Der Pixel-Launcher nimmt ihn weg, die Zelle hat schon Luft. */
+    @Override public void setAppWidget(int appWidgetId, android.appwidget.AppWidgetProviderInfo info) {
+        super.setAppWidget(appWidgetId, info);
+        setPadding(0, 0, 0, 0);
+    }
+
     @Override public boolean onInterceptTouchEvent(MotionEvent ev) {
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -70,6 +76,14 @@ final class WidgetView extends AppWidgetHostView {
         reportedWidth = widthDp;
         reportedHeight = heightDp;
         try {
+            // Android zieht von dieser Größe seinen Standardrand ab, den Kipp-Start gar nicht zeichnet – also vorher aufschlagen
+            android.appwidget.AppWidgetProviderInfo info = getAppWidgetInfo();
+            if (info != null) {
+                android.graphics.Rect pad = getDefaultPaddingForWidget(getContext(), info.provider, null);
+                float density = getResources().getDisplayMetrics().density;
+                widthDp += (pad.left + pad.right) / density;
+                heightDp += (pad.top + pad.bottom) / density;
+            }
             updateAppWidgetSize(new Bundle(), Collections.singletonList(new SizeF(widthDp, heightDp)));
         } catch (RuntimeException ignored) {
             // Manche Widgets kommen mit Größenangaben nicht zurecht

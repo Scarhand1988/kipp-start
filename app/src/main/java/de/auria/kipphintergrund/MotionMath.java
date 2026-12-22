@@ -17,6 +17,11 @@ final class MotionMath {
         return magnitude == 0 ? 0 : Math.copySign(magnitude, radians);
     }
 
+    /** 0.49: Echter Drehwinkel gegenüber der Ruhestellung (Bogenmaß), nur ohne das Zittern um null. */
+    static float angle(float radians) {
+        return Math.copySign(Math.max(0f, Math.abs(radians) - DEAD_ZONE), radians);
+    }
+
     // 0.22 – Ruhemodus: liegt das Handy still, liest der Hintergrund den Lagesensor seltener (spart Akku)
     static final long REST_AFTER_MS = 2500;
     static final int REST_INTERVAL_US = 40_000;   // 25 Messungen pro Sekunde statt 100

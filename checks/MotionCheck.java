@@ -153,14 +153,14 @@ public final class MotionCheck {
         // ---------- Neu 0.3: Sensorpfad (A1–A3) ----------
         // A1: Nach dem Entsperren bei 65° das Handy flacher halten (40°) und ruhig lassen
         TiltTracker tracker = new TiltTracker();
-        float[][] r = play(tracker, t -> rx(65 - 25 * ramp(t, 1, 1.5)), 12);
+        float[][] r = play(tracker, t -> rx(65 - 25 * ramp(t, 1, 1.5)), 18);
         require(r[160][1] > .3f, "Die Änderung der Haltung muss zuerst sichtbar sein");
         require(r[r.length - 1][0] == 0 && r[r.length - 1][1] == 0,
-                "Nach 10 s ruhiger neuer Haltung muss das Bild genau im Ausschnitt stehen");
+                "Nach 16 s ruhiger neuer Haltung muss das Bild genau im Ausschnitt stehen");
 
         // A2: Nur der Körper dreht sich um 30° (Handy-Haltung gleich)
         tracker = new TiltTracker();
-        r = play(tracker, t -> mul(rz(30 * ramp(t, 1, 2)), rx(65)), 13);
+        r = play(tracker, t -> mul(rz(30 * ramp(t, 1, 2)), rx(65)), 20);
         require(r[r.length - 1][0] == 0 && r[r.length - 1][1] == 0,
                 "Nach einer Körperdrehung muss das Bild wieder genau im Ausschnitt stehen");
 
@@ -186,6 +186,41 @@ public final class MotionCheck {
         // Gehaltene Neigung bleibt zunächst sichtbar (kein zu schnelles Zurückgleiten)
         r = play(tracker, t -> mul(rx(65), ry(10)), .5);
         require(Math.abs(r[r.length - 1][0]) > .2f, "Eine kurz gehaltene Neigung darf nicht sofort verschwinden");
+
+        // 0.49: Fünf Sekunden schräg gehalten (Hand zittert) – der Nullpunkt bleibt, danach steht das Bild wieder genau gerade
+        TiltTracker lock = new TiltTracker();
+        lock.setHold(6f);
+        for (int i = 0; i <= 800; i++) {
+            double t = i / 100.0;
+            double angle = 35 * (ramp(t, .5, .8) - ramp(t, 5.8, 6.1)) + .4 * Math.sin(t * 40) * (t > 1 && t < 5.5 ? 1 : 0);
+            lock.update(vector(mul(rx(65), ry(angle))), Math.round(t * 1e9));
+            if (t > 1 && t < 5.5) require(Math.abs(Math.abs(Math.toDegrees(lock.angleX())) - 35) < 1.2, "Nullpunkt wandert nach " + t + " s");
+            if (t > 6.2) require(lock.angleX() == 0, "Zurückgekippt: genau gerade");
+        }
+        // Stark gekippt (70°): kein Sprung zurück auf gerade
+        lock = new TiltTracker();
+        play(lock, t -> mul(rx(65), ry(70 * ramp(t, .5, 1))), 2);
+        require(Math.abs(Math.toDegrees(lock.angleX())) > 65, "Bei 70° bleibt der Nullpunkt");
+
+        // 0.50: Voreinstellung 3 s – zwei Sekunden schräg bleibt der Nullpunkt, nach gut fünf ist wieder alles scharf
+        for (float hold : new float[] {1f, 3f, 10f}) {
+            lock = new TiltTracker();
+            lock.setHold(hold);
+            r = play(lock, t -> mul(rx(65), ry(30 * ramp(t, .2, .4))), hold + 3.5);
+            require(Math.abs(r[(int) (100 * (hold + .1))][0]) > .99f, "Bis " + hold + " s bleibt es unscharf");
+            require(r[r.length - 1][0] == 0, "Bald nach " + hold + " s wieder scharf");
+        }
+        // Berühren: jetzige Haltung in gut einer halben Sekunde gerade, ohne Sprung
+        lock = new TiltTracker();
+        play(lock, t -> mul(rx(65), ry(30 * ramp(t, .2, .4))), 1);
+        lock.settle();
+        float beforeStep = lock.x();
+        for (int i = 1; i <= 60; i++) {
+            lock.update(vector(mul(rx(65), ry(30))), 1_000_000_000L + i * 10_000_000L);
+            require(Math.abs(lock.x() - beforeStep) < .15f, "Kein Sprung beim Berühren");
+            beforeStep = lock.x();
+        }
+        require(lock.x() == 0, "Nach dem Berühren scharf (" + lock.x() + ")");
 
         // Kurzes Kippen wie in der Referenz: halten, dann ohne Gegenbewegung zurück.
         for (int hz : new int[]{25, 60, 100, 120}) {
@@ -381,7 +416,7 @@ public final class MotionCheck {
         tracker = new TiltTracker();
         play(tracker, t -> mul(rx(65), ry(10 * ramp(t, 1, 1.1))), 1.15);
         float startX = tracker.x();
-        play(tracker, t -> mul(rx(65), ry(10)), 10);
+        play(tracker, t -> mul(rx(65), ry(10)), 18);
         require(tracker.x() == 0 && Math.signum(tracker.heldX()) == Math.signum(startX) && Math.abs(tracker.heldY()) < .05f,
                 "Die stehende Unschärfe kennt weiter die Seite, die nach vorn gekippt ist");
         Effects.blurSide(0, 0, side);

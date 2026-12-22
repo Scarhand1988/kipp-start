@@ -136,6 +136,19 @@ public final class TiltWallpaperService extends WallpaperService {
         private volatile boolean enabled = true;
         private boolean frost = true;
         private volatile boolean shift;
+        // 0.49: Bild bleibt auf dem Nullpunkt – Winkel aus dem Sensor-Thread, im Bildtakt geglättet
+        private volatile float plane = PhotoStore.PLANE_DEFAULT;
+        private volatile float angleTargetX;
+        private volatile float angleTargetY;
+        private volatile float angleX;
+        private volatile float angleY;
+        private final Matrix planeMatrix = new Matrix();
+        private final float[] planeContent = new float[8];
+        private final float[] planeGlass = new float[8];
+        private static final int OUTSIDE = 0xff0d0d0d;
+        private final LinearGradient edgeMask = new LinearGradient(0, 0, 1, 0, OUTSIDE, OUTSIDE & 0xffffff, Shader.TileMode.CLAMP);
+        private final Paint edgePaint = new Paint();
+        private final Matrix edgeMatrix = new Matrix();
         private boolean unlockAnimation = true;
         private boolean zoomBlur = true;
         private volatile boolean holdBlur;
@@ -152,6 +165,9 @@ public final class TiltWallpaperService extends WallpaperService {
             if (listening) sensorHandler.post(() -> tracker.resetBase());
             else baseResetPending = true;
             scheduleFrame();
+        };
+        private final Runnable settle = () -> {
+            if (listening) sensorHandler.post(tracker::settle);
         };
         // Seitenwechsel: 0 = auf einer Seite, 1 = mitten zwischen zwei Seiten
         private volatile float pageSwipe;
@@ -250,6 +266,7 @@ public final class TiltWallpaperService extends WallpaperService {
             if (!isPreview()) {
                 TiltBus.addHomeObserver(homeObserver);
                 TiltBus.setNeutralHandler(neutral);
+                TiltBus.setSettleHandler(settle);
                 IntentFilter filter = new IntentFilter();
                 filter.addAction(Intent.ACTION_SCREEN_OFF);
                 filter.addAction(Intent.ACTION_USER_PRESENT);
@@ -345,6 +362,7 @@ public final class TiltWallpaperService extends WallpaperService {
             }
             TiltBus.removeHomeObserver(homeObserver);
             TiltBus.clearNeutralHandler(neutral);
+            TiltBus.clearSettleHandler(settle);
             syncSensor();
             stopFrames();
             preferences.unregisterOnSharedPreferenceChangeListener(this);
@@ -386,6 +404,7 @@ public final class TiltWallpaperService extends WallpaperService {
             if (shouldListen) {
                 // Nur das Ziel zurücksetzen, nicht die Position: das Bild gleitet weich zurück statt zu springen
                 targetX = targetY = 0;
+                angleTargetX = angleTargetY = 0f;
                 // läuft vor den ersten neuen Sensorwerten; nach Bildschirm aus auch die Entsperr-Haltung neu
                 if (baseResetPending) {
                     baseResetPending = false;
@@ -405,6 +424,7 @@ public final class TiltWallpaperService extends WallpaperService {
                     listening = false;
                 }
                 targetX = targetY = heldTarget = 0f;
+                angleTargetX = angleTargetY = 0f;
                 sensorNanos = 0L;
             }
         }
@@ -417,6 +437,8 @@ public final class TiltWallpaperService extends WallpaperService {
             enabled = preferences.getBoolean(PhotoStore.ENABLED, true);
             frost = preferences.getBoolean(PhotoStore.FROST, true);
             shift = preferences.getBoolean(PhotoStore.SHIFT, false);
+            plane = SoftFocus.clamp01(preferences.getFloat(PhotoStore.PLANE, PhotoStore.PLANE_DEFAULT));
+            tracker.setHold(preferences.getFloat(PhotoStore.HOLD_SECONDS, TiltTracker.HOLD_DEFAULT));
             subject3d = preferences.getBoolean(PhotoStore.SUBJECT_3D, true);
             parallax = preferences.getBoolean(PhotoStore.PARALLAX, false);
             unlockAnimation = preferences.getBoolean(PhotoStore.UNLOCK, true);
@@ -686,11 +708,16 @@ public final class TiltWallpaperService extends WallpaperService {
             float ny = tracker.y();
             targetX = nx;
             targetY = ny;
+            float ax = Plane3d.limit(tracker.angleX());
+            float ay = Plane3d.limit(tracker.angleY());
+            angleTargetX = ax;
+            angleTargetY = ay;
             float h = holdBlur ? tracker.held() : 0f;
             heldDirX = tracker.heldX();
             heldDirY = tracker.heldY();
             heldTarget = h;
-            if (Math.abs(x - nx) >= .0015f || Math.abs(y - ny) >= .0015f || Math.abs(held - h) >= .0015f) scheduleFrame();
+            if (Math.abs(x - nx) >= .0015f || Math.abs(y - ny) >= .0015f || Math.abs(held - h) >= .0015f
+                    || Math.abs(angleX - ax) >= .0015f || Math.abs(angleY - ay) >= .0015f) scheduleFrame();
         }
 
         @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
@@ -717,6 +744,10 @@ public final class TiltWallpaperService extends WallpaperService {
             float ty = targetY;
             x = MotionMath.approach(x, tx, seconds);
             y = MotionMath.approach(y, ty, seconds);
+            float tax = angleTargetX;
+            float tay = angleTargetY;
+            angleX = MotionMath.approach(angleX, tax, seconds);
+            angleY = MotionMath.approach(angleY, tay, seconds);
             float th = heldTarget;
             held = MotionMath.approach(held, th, seconds);
             if (unlocking) {
@@ -727,7 +758,7 @@ public final class TiltWallpaperService extends WallpaperService {
                     unlocking = false;
                 }
             }
-            boolean moving = x != tx || y != ty || held != th || unlocking;
+            boolean moving = x != tx || y != ty || held != th || unlocking || angleX != tax || angleY != tay;
             setHighFrameRate(moving);
             boolean submitted = draw();
             if (measure && moving && submitted) {
@@ -769,7 +800,7 @@ public final class TiltWallpaperService extends WallpaperService {
             }
             if (canvas == null) return false;
             try {
-                canvas.drawColor(0xff101418);
+                canvas.drawColor(OUTSIDE);
                 if (photo == null) return false;
                 boolean tiltVisible = enabled && (isPreview() || tiltAllowed);
                 float px = tiltVisible ? x : 0f;
@@ -801,11 +832,17 @@ public final class TiltWallpaperService extends WallpaperService {
                 float dirY = heldWins ? heldDirY : py;
                 float blurX = Depth3d.blurX(dirX, flip);
                 float blurY = Depth3d.blurY(dirY, flip);
+                // 0.49: Nur mit Kipp-Start davor – ein fremder Startbildschirm bliebe sonst am Display kleben
+                boolean fixed = plane > 0f && tiltVisible && !isPreview() && TiltBus.homeVisible() && unlock <= 0f;
+                // Nur seitlich, wie im Video: Vor und zurück zöge es das hohe Bild nur in die Länge
+                float planeX = fixed ? Depth3d.blurX(Plane3d.main(angleX, angleY), flip) * plane : 0f;
+                float planeY = 0f;
+                if (Plane3d.flat(planeX, planeY)) planeX = planeY = 0f;
                 if (!isPreview()) {
                     // Eigener Startbildschirm (gleicher Prozess): Symbole und Widgets im selben Bildtakt mitnehmen
                     // 0.37: dieselbe Kipprichtung wie für den Verlauf des Bildes (auch bei „Unschärfe bleibt“)
                     TiltBus.publish(tiltSoft, enabled && frost ? Effects.frostDim(movement) : 0f, unlock,
-                            enabled ? dirX : 0f, enabled ? dirY : 0f);
+                            enabled ? dirX : 0f, enabled ? dirY : 0f, planeX, planeY);
                 }
                 Effects.blurSide(blurX, blurY, blurDir);
                 boolean home = !isPreview() && TiltBus.homeVisible();
@@ -824,6 +861,12 @@ public final class TiltWallpaperService extends WallpaperService {
                 }
 
                 canvas.save();
+                boolean tilted = planeX != 0f || planeY != 0f;
+                if (tilted) {
+                    Plane3d.corners(width, height, planeX, planeY, planeContent, planeGlass);
+                    if (planeMatrix.setPolyToPoly(planeContent, 0, planeGlass, 0, 4)) canvas.concat(planeMatrix);
+                    else tilted = false;
+                }
                 if (unlock > 0) {
                     // Entsperren: von etwas tiefer und vergrößert in die Ruhelage „anheben“
                     canvas.translate(0, Effects.UNLOCK_LIFT * unlock * height);
@@ -858,6 +901,7 @@ public final class TiltWallpaperService extends WallpaperService {
                     shadePaint.setAlpha(Math.round(255 * DrawMath.secondLayer(baseDark, dark)));
                     canvas.drawRect(destination, shadePaint);
                 }
+                if (tilted) drawEdges(canvas, width, height, planeX, planeY);
                 canvas.restore();
                 if (measure) drawMeter(canvas, width, height);
             } finally {
@@ -865,6 +909,30 @@ public final class TiltWallpaperService extends WallpaperService {
                 recycleRetired();
             }
             return true;
+        }
+
+        /** 0.49: Außerhalb der feststehenden Ebene ist es dunkel; die Bildkante läuft weich aus. */
+        private void drawEdges(Canvas canvas, int width, int height, float ax, float ay) {
+            float side = Math.min(width, height);
+            // Die weggekippte Kante liegt am Glas an und bleibt scharf
+            float left = Math.max(1f, Plane3d.feather(ax > 0 ? 0f : ax, ay, side));
+            float right = Math.max(1f, Plane3d.feather(ax < 0 ? 0f : ax, ay, side));
+            float top = Math.max(1f, Plane3d.feather(ax, ay > 0 ? 0f : ay, side));
+            float bottom = Math.max(1f, Plane3d.feather(ax, ay < 0 ? 0f : ay, side));
+            edge(canvas, 0, 0, 0, left, -width, -height, left, 2 * height);
+            edge(canvas, width, 0, 180, right, width - right, -height, 2 * width, 2 * height);
+            edge(canvas, 0, 0, 90, top, -width, -height, 2 * width, top);
+            edge(canvas, 0, height, 270, bottom, -width, height - bottom, 2 * width, 2 * height);
+        }
+
+        private void edge(Canvas canvas, float x, float y, float degrees, float feather,
+                          float left, float top, float right, float bottom) {
+            edgeMatrix.setScale(feather, feather);
+            edgeMatrix.postRotate(degrees);
+            edgeMatrix.postTranslate(x, y);
+            edgeMask.setLocalMatrix(edgeMatrix);
+            edgePaint.setShader(edgeMask);
+            canvas.drawRect(left, top, right, bottom, edgePaint);
         }
 
         /** Motiv über den Hintergrund legen; gerade gehalten deckt es sich genau mit dem Foto. */
