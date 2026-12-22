@@ -76,6 +76,14 @@ final class WidgetView extends AppWidgetHostView {
         reportedWidth = widthDp;
         reportedHeight = heightDp;
         try {
+            // Android zieht von dieser Größe seinen Standardrand ab, den Kipp-Start gar nicht zeichnet – also vorher aufschlagen
+            android.appwidget.AppWidgetProviderInfo info = getAppWidgetInfo();
+            if (info != null) {
+                android.graphics.Rect pad = getDefaultPaddingForWidget(getContext(), info.provider, null);
+                float density = getResources().getDisplayMetrics().density;
+                widthDp += (pad.left + pad.right) / density;
+                heightDp += (pad.top + pad.bottom) / density;
+            }
             updateAppWidgetSize(new Bundle(), Collections.singletonList(new SizeF(widthDp, heightDp)));
         } catch (RuntimeException ignored) {
             // Manche Widgets kommen mit Größenangaben nicht zurecht
