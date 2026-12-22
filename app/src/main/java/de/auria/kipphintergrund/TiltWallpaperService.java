@@ -137,7 +137,7 @@ public final class TiltWallpaperService extends WallpaperService {
         private boolean frost = true;
         private volatile boolean shift;
         // 0.49: Bild bleibt auf dem Nullpunkt – Winkel aus dem Sensor-Thread, im Bildtakt geglättet
-        private volatile boolean plane = true;
+        private volatile float plane = PhotoStore.PLANE_DEFAULT;
         private volatile float angleTargetX;
         private volatile float angleTargetY;
         private volatile float angleX;
@@ -432,7 +432,7 @@ public final class TiltWallpaperService extends WallpaperService {
             enabled = preferences.getBoolean(PhotoStore.ENABLED, true);
             frost = preferences.getBoolean(PhotoStore.FROST, true);
             shift = preferences.getBoolean(PhotoStore.SHIFT, false);
-            plane = preferences.getBoolean(PhotoStore.PLANE, true);
+            plane = SoftFocus.clamp01(preferences.getFloat(PhotoStore.PLANE, PhotoStore.PLANE_DEFAULT));
             subject3d = preferences.getBoolean(PhotoStore.SUBJECT_3D, true);
             parallax = preferences.getBoolean(PhotoStore.PARALLAX, false);
             unlockAnimation = preferences.getBoolean(PhotoStore.UNLOCK, true);
@@ -827,9 +827,10 @@ public final class TiltWallpaperService extends WallpaperService {
                 float blurX = Depth3d.blurX(dirX, flip);
                 float blurY = Depth3d.blurY(dirY, flip);
                 // 0.49: Nur mit Kipp-Start davor – ein fremder Startbildschirm bliebe sonst am Display kleben
-                boolean fixed = plane && tiltVisible && !isPreview() && TiltBus.homeVisible() && unlock <= 0f;
-                float planeX = fixed ? Depth3d.blurX(angleX, flip) : 0f;
-                float planeY = fixed ? Depth3d.blurY(angleY, flip) : 0f;
+                boolean fixed = plane > 0f && tiltVisible && !isPreview() && TiltBus.homeVisible() && unlock <= 0f;
+                // Nur seitlich, wie im Video: Vor und zurück zöge es das hohe Bild nur in die Länge
+                float planeX = fixed ? Depth3d.blurX(Plane3d.main(angleX, angleY), flip) * plane : 0f;
+                float planeY = 0f;
                 if (Plane3d.flat(planeX, planeY)) planeX = planeY = 0f;
                 if (!isPreview()) {
                     // Eigener Startbildschirm (gleicher Prozess): Symbole und Widgets im selben Bildtakt mitnehmen

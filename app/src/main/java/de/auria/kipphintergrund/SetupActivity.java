@@ -362,8 +362,21 @@ public final class SetupActivity extends Activity implements android.hardware.Se
                 prefSwitch(preferences, PhotoStore.HOLD_BLUR, false)));
         p.addView(row("Farben verblassen", "Das Bild tritt beim Neigen dunkel und farblos zurück.",
                 prefSwitch(preferences, PhotoStore.FROST, true)));
-        p.addView(row("Bild bleibt auf dem Nullpunkt", "Wie im Video: Bild und Symbole bleiben im Raum stehen, das Handy kippt davor weg (nur Kipp-Start).",
-                prefSwitch(preferences, PhotoStore.PLANE, true)));
+        // 0.49: Wie stark Bild und Symbole beim seitlichen Kippen im Raum stehen bleiben
+        float plane = SoftFocus.clamp01(preferences.getFloat(PhotoStore.PLANE, PhotoStore.PLANE_DEFAULT));
+        TextView planeLabel = badge(percent(plane));
+        SeekBar planeBar = copperSlider(100, Math.round(plane * 100f));
+        planeBar.setContentDescription("Bild bleibt auf dem Nullpunkt");
+        planeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar view, int value, boolean fromUser) {
+                planeLabel.setText(percent(value / 100f));
+                if (fromUser) preferences.edit().putFloat(PhotoStore.PLANE, value / 100f).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar view) {}
+            @Override public void onStopTrackingTouch(SeekBar view) {}
+        });
+        p.addView(sliderRow("Bild bleibt auf dem Nullpunkt", planeLabel, planeBar,
+                "Beim seitlichen Kippen bleiben Bild und Symbole im Raum stehen. Aus = klebt am Display, 100 % = wie im Video gemessen. Wirkt es langgezogen, weiter nach links (nur Kipp-Start)."));
         p.addView(row("Bild bewegt sich mit", "Aus = das Bild bleibt beim Kippen an seinem Platz, nur Schärfe und Helligkeit ändern sich.",
                 prefSwitch(preferences, PhotoStore.SHIFT, false)));
         p.addView(row("Symbole kippen mit", "Symbole, Widgets und Dock verschwimmen mit (nur Kipp-Start).",
