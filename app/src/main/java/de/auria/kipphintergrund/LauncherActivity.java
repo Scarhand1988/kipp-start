@@ -87,7 +87,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
     private final SharedPreferences.OnSharedPreferenceChangeListener measureListener = (shared, key) -> {
         if (PhotoStore.MEASURE.equals(key)) syncMeter();
     };
-    private FrameLayout content;
+    private PlaneLayout content;
     private Workspace workspace;
     private LinearLayout bottomBar;
     private PageDots dots;
@@ -250,7 +250,7 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
 
     private void buildViews() {
         root = new DragLayer(this);
-        content = new FrameLayout(this);
+        content = new PlaneLayout(this);
         content.setClipChildren(false);
         root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -2144,6 +2144,9 @@ public final class LauncherActivity extends Activity implements Workspace.Callba
             dark = 0f;
         }
         if (!unlockOn) unlock = 0f;
+        // 0.49: Alles bleibt zusammen mit dem Bild auf dem Nullpunkt stehen; App-Übersicht und Ziehen bleiben gerade
+        boolean fixed = tiltOn && unlock <= 0f && (drawer == null || !drawer.isOpen()) && !root.isDragging();
+        content.setPlane(fixed ? TiltBus.planeX() : 0f, fixed ? TiltBus.planeY() : 0f);
         applyShadows();
         // 0.30: Tiefen-Effekt – statt einer gleichmäßigen Unschärfe bekommt jedes Symbol seine eigene:
         // die Seite in Kipprichtung bleibt scharf und wird etwas größer, die andere verschwimmt wie bisher.

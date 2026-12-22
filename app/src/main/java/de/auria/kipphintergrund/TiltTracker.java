@@ -40,12 +40,14 @@ final class TiltTracker {
     private long gestureStart = -1L;
     private float targetX;
     private float targetY;
+    private float angleX;
+    private float angleY;
 
     /** Neu ansetzen (z. B. wenn der Startbildschirm wieder erscheint). Die Entsperr-Haltung bleibt. */
     void reset() {
         ready = false;
         lastNanos = 0;
-        targetX = targetY = 0;
+        targetX = targetY = angleX = angleY = 0;
     }
 
     /** Entsperr-Haltung mit dem nächsten Sensorwert neu festlegen. */
@@ -65,6 +67,11 @@ final class TiltTracker {
     float x() { return targetX; }
 
     float y() { return targetY; }
+
+    /** 0.49: Drehwinkel (Bogenmaß) mit denselben Vorzeichen wie x()/y(), ohne deren Deckel bei 23°. */
+    float angleX() { return angleX; }
+
+    float angleY() { return angleY; }
 
     /**
      * @param values Rotationsvektor wie von Sensor.TYPE_GAME_ROTATION_VECTOR (x, y, z[, w])
@@ -88,7 +95,7 @@ final class TiltTracker {
             System.arraycopy(cur, 0, ref, 0, 4);
             ready = true;
             lastNanos = timestampNanos;
-            targetX = targetY = 0;
+            targetX = targetY = angleX = angleY = 0;
             return;
         }
         float seconds = Math.min(.1f, Math.max(0f, (timestampNanos - lastNanos) / 1_000_000_000f));
@@ -114,7 +121,7 @@ final class TiltTracker {
             // Mehr als 60° weg von der Ruhestellung: neu ansetzen statt über die 90°-Grenze zu springen
             gestureStart = -1L;
             System.arraycopy(cur, 0, ref, 0, 4);
-            targetX = targetY = 0;
+            targetX = targetY = angleX = angleY = 0;
             return;
         }
 
@@ -123,6 +130,8 @@ final class TiltTracker {
         float roll = (float) Math.atan2(-rel[6], rel[8]);
         targetX = MotionMath.tilt(-roll);
         targetY = MotionMath.tilt(pitch);
+        angleX = MotionMath.angle(-roll);
+        angleY = MotionMath.angle(pitch);
 
         if (targetX == 0f && targetY == 0f) {
             gestureStart = -1L;

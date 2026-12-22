@@ -362,6 +362,8 @@ public final class SetupActivity extends Activity implements android.hardware.Se
                 prefSwitch(preferences, PhotoStore.HOLD_BLUR, false)));
         p.addView(row("Farben verblassen", "Das Bild tritt beim Neigen dunkel und farblos zurück.",
                 prefSwitch(preferences, PhotoStore.FROST, true)));
+        p.addView(row("Bild bleibt auf dem Nullpunkt", "Wie im Video: Bild und Symbole bleiben im Raum stehen, das Handy kippt davor weg (nur Kipp-Start).",
+                prefSwitch(preferences, PhotoStore.PLANE, true)));
         p.addView(row("Bild bewegt sich mit", "Aus = das Bild bleibt beim Kippen an seinem Platz, nur Schärfe und Helligkeit ändern sich.",
                 prefSwitch(preferences, PhotoStore.SHIFT, false)));
         p.addView(row("Symbole kippen mit", "Symbole, Widgets und Dock verschwimmen mit (nur Kipp-Start).",

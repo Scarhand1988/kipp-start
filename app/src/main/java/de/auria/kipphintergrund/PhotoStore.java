@@ -39,6 +39,7 @@ final class PhotoStore {
     /** 0.35: Motiv bleibt beim Kippen scharf und hell vor dem verblassenden Hintergrund (Standard: an). */
     static final String SUBJECT_3D = "subject_3d";
     /** 0.35: Motiv verschiebt sich beim Kippen leicht gegen den Hintergrund (Standard: aus). */
+    static final String PLANE = "plane3d"; // 0.49: Bild bleibt beim Kippen auf dem Nullpunkt
     static final String PARALLAX = "parallax";
     /** Ab 0.11 wird das Foto als JPEG gespeichert: deutlich kleiner und schneller zu laden als PNG. */
     private static final String IMAGE_NAME = "photo.jpg";

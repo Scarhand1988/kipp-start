@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## 0.49 – Bild bleibt auf dem Nullpunkt
+
+- **Wie im Video:** Bild, Symbole, Widgets, Dock und Einstellungsblatt bleiben beim Kippen zusammen im Raum stehen, das Handy kippt davor weg. An der weggekippten Kante bleibt alles an seinem Platz. Die nahe Seite rutscht hinter den Rand, oben und unten entsteht dort ein dunkler Streifen. Bisher klebte alles am Display und wurde nur unscharf.
+- **Nachgemessen:** Das Display im Video entzerrt und die Lage der Symbole gerade und gekippt verglichen. Die Rechnung (`Plane3d`) trifft sie auf 3 % genau.
+- Unschärfe und Abdunklung sind unverändert.
+- Tippen trifft auch gekippt das Symbol unter dem Finger.
+- Schalter „Bild bleibt auf dem Nullpunkt“ unter Kippen (an). Wirkt nur mit Kipp-Start als Startbildschirm.
+- Neue automatische Prüfungen (`checks/PlaneCheck`).
+
 ## 0.48 – Updates direkt in der App
 
 - **Automatische Update-Suche** wie bei Sunrise Clock: Beim Öffnen der App oder des Startbildschirms sieht Kipp-Start höchstens alle 12 Stunden bei GitHub nach. Gibt es eine neue Version, erscheint „Update verfügbar“. „Jetzt installieren“ lädt sie, danach fragt Android einmal nach.
