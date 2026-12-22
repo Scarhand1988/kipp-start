@@ -21,11 +21,16 @@ final class CellLayout extends ViewGroup {
         }
     }
 
+    private final int insetX;
+    private final int insetY;
     private float cellWidth;
     private float cellHeight;
 
     CellLayout(Context context) {
         super(context);
+        float density = context.getResources().getDisplayMetrics().density;
+        insetX = Math.round(LauncherMath.WIDGET_INSET_X_DP * density);
+        insetY = Math.round(LauncherMath.WIDGET_INSET_Y_DP * density);
         setClipChildren(false);
         setClipToPadding(false);
     }
@@ -43,8 +48,9 @@ final class CellLayout extends ViewGroup {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             Params p = (Params) child.getLayoutParams();
-            child.measure(MeasureSpec.makeMeasureSpec(Math.round(cellWidth * p.w), MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(Math.round(cellHeight * p.h), MeasureSpec.EXACTLY));
+            boolean widget = child instanceof WidgetView; // 0.50: Luft rundum wie beim Pixel-Launcher
+            child.measure(MeasureSpec.makeMeasureSpec(Math.max(1, Math.round(cellWidth * p.w) - (widget ? 2 * insetX : 0)), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(Math.max(1, Math.round(cellHeight * p.h) - (widget ? 2 * insetY : 0)), MeasureSpec.EXACTLY));
         }
     }
 
@@ -53,8 +59,9 @@ final class CellLayout extends ViewGroup {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             Params p = (Params) child.getLayoutParams();
-            int left = Math.round(getPaddingLeft() + p.x * cellWidth);
-            int top = Math.round(getPaddingTop() + p.y * cellHeight);
+            boolean widget = child instanceof WidgetView;
+            int left = Math.round(getPaddingLeft() + p.x * cellWidth) + (widget ? insetX : 0);
+            int top = Math.round(getPaddingTop() + p.y * cellHeight) + (widget ? insetY : 0);
             child.layout(left, top, left + child.getMeasuredWidth(), top + child.getMeasuredHeight());
             if (child instanceof WidgetView) {
                 ((WidgetView) child).reportSize(child.getMeasuredWidth() / density, child.getMeasuredHeight() / density);
@@ -82,7 +89,9 @@ final class CellLayout extends ViewGroup {
     boolean isEmptyAt(float x, float y) {
         if (y < getPaddingTop() || y > getHeight() - getPaddingBottom()) return true;
         int[] cell = cellAt(x, y);
-        return childAtCell(cell[0], cell[1]) == null;
+        View child = childAtCell(cell[0], cell[1]);
+        // Neben dem Datum ist die oberste Reihe leer
+        return child == null || (child instanceof GlanceView && !((GlanceView) child).hits(x - child.getLeft(), y - child.getTop()));
     }
 
     @Override protected boolean checkLayoutParams(ViewGroup.LayoutParams p) {

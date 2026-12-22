@@ -52,13 +52,17 @@ final class SettingsSheet extends FrameLayout {
     static final String TRANSITIONS = "transitions";
     static final String LABELS = "labels";
     static final String GLOW = "glow";
-    /** 0.39, wie im Video: keine Beschriftung unter den Symbolen, kein Glanzrand. */
-    static final boolean LABELS_DEFAULT = false;
+    /** 0.50, wie beim Pixel-Launcher: Namen unter den Symbolen, kein Glanzrand (0.39 bis 0.49: ohne Namen). */
+    static final boolean LABELS_DEFAULT = true;
     static final boolean GLOW_DEFAULT = false;
     /** 0.39: Uhr einmalig oben links auf die Startseite gelegt (nur wenn dort Platz war). */
     static final String CLOCK_SEEDED = "clock_seeded";
     static final String UNLOCK = "unlock_icons";
     static final String DETENT = "detent";
+    /** 0.50: Seiten folgen direkt dem Finger. */
+    static final boolean DETENT_DEFAULT = false;
+    /** 0.50: „Auf einen Blick“ – Datum oben auf der ersten Seite. */
+    static final String GLANCE = "glance";
     /** 0.30: Tiefen-Effekt – die Seite in Kipprichtung bleibt scharf und hebt sich an. */
     static final String DEPTH = "depth";
     /** 0.30: Richtung des Tiefen-Effekts umkehren (falls es sich falsch herum anfühlt). */
@@ -87,6 +91,8 @@ final class SettingsSheet extends FrameLayout {
                 return LABELS_DEFAULT;
             case GLOW:
                 return GLOW_DEFAULT;
+            case DETENT:
+                return DETENT_DEFAULT;
             case DEPTH_FLIP:
             case LIQUID:
             case GLOW_FX:
@@ -189,6 +195,7 @@ final class SettingsSheet extends FrameLayout {
         navRow(group, "Übergangseffekte", () -> showPage(transitionsPage));
         navRow(group, "Startseite festlegen", () -> closeThen(callbacks::onSetDefaultPage));
         choiceRow(group, "Beschriftung", LABELS);
+        switchRow(group, "Auf einen Blick", "Datum oben auf der ersten Seite. Braucht dort eine freie oberste Reihe.", GLANCE);
         switchRow(group, "Flüssige Ordner", "Ordner wachsen weich aus ihrem Symbol heraus.", LIQUID);
         switchRow(group, "Leuchteffekt", "Lichtschein beim Kippen und beim Antippen. Einzeln unter „Weitere Einstellungen“.", GLOW_FX);
         switchRow(group, "Kippen", null, TILT);

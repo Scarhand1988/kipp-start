@@ -29,7 +29,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Bewegungs-, Zeichen- und Launcher-Logik prüfen (MotionCheck, DrawCheck, LauncherCheck, PixelModeCheck, ActivationCheck, UpdateCheck, PlaneCheck)
+      - name: Bewegungs-, Zeichen- und Launcher-Logik prüfen (MotionCheck, DrawCheck, LauncherCheck, PixelModeCheck, ActivationCheck, UpdateCheck, PlaneCheck, PixelLayoutCheck)
         run: |
           mkdir -p build/checks
           javac -encoding UTF-8 -d build/checks \
@@ -51,7 +51,8 @@ jobs:
             app/src/main/java/de/auria/kipphintergrund/UpdateMath.java \
             checks/UpdateCheck.java \
             app/src/main/java/de/auria/kipphintergrund/Plane3d.java \
-            checks/PlaneCheck.java
+            checks/PlaneCheck.java \
+            checks/PixelLayoutCheck.java
           java -cp build/checks de.auria.kipphintergrund.MotionCheck
           java -cp build/checks de.auria.kipphintergrund.DrawCheck
           java -cp build/checks de.auria.kipphintergrund.LauncherCheck
@@ -60,6 +61,7 @@ jobs:
           java -cp build/checks de.auria.kipphintergrund.ActivationCheck
           java -cp build/checks de.auria.kipphintergrund.UpdateCheck
           java -cp build/checks de.auria.kipphintergrund.PlaneCheck
+          java -cp build/checks de.auria.kipphintergrund.PixelLayoutCheck
 
       - uses: gradle/actions/setup-gradle@v4
         with:

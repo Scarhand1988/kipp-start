@@ -5,13 +5,33 @@ package de.auria.kipphintergrund;
  * Reines Java ohne Android-Abhängigkeit, damit es in checks/LauncherCheck geprüft werden kann.
  */
 final class LauncherMath {
-    static final int COLUMNS = 4;
+    /** 0.50: Aufbau wie der Pixel-Launcher, an Bildschirmfotos vom Pixel 10 gemessen (bis 0.49: 4 Spalten, 4 Dock-Plätze). */
+    static final int COLUMNS = 5;
     static final int ROWS = 6;
-    static final int DOCK = 4;
-    /** 0.39, aus den Standbildern: Symbol etwa 16 % der Bildschirmbreite (Pixel 7: 412 dp → 64 dp). */
-    static final int ICON_DP = 64;
-    /** 0.39: Abstand von der Statusleiste bis zur ersten Reihe (Uhr beginnt im Video gut ein Viertel der Breite unter dem Rand). */
-    static final int PAGE_TOP_DP = 34;
+    static final int DOCK = 5;
+    /** Runde Symbole, 137 Pixel bei Dichte 2,625. */
+    static final int ICON_DP = 52;
+    static final float LABEL_SP = 13f;
+    static final float LABEL_GAP_DP = 8f;
+    /** So viel schmaler als die Zelle ist die Beschriftung insgesamt. */
+    static final float LABEL_INSET_DP = 15f;
+    /** Rand der Seiten links und rechts; das Dock nimmt denselben, damit die Spalten übereinander stehen. */
+    static final float PAGE_SIDE_DP = 11.4f;
+    static final float PAGE_TOP_DP = 5.5f;
+    /** Von unten nach oben: Abstand, Suchleiste, Abstand, Dock, Seitenpunkte, Abstand. */
+    static final float SEARCH_BOTTOM_DP = 6.9f;
+    static final float SEARCH_DP = 52.6f;
+    static final float SEARCH_SIDE_DP = 24f;
+    static final float SEARCH_TOP_DP = 8f;
+    static final float DOCK_DP = 64.4f;
+    static final float DOTS_DP = 24f;
+    static final float DOTS_TOP_DP = 5.9f;
+    /** Widgets lassen rundum Luft in ihren Zellen. */
+    static final float WIDGET_INSET_X_DP = 7.4f;
+    static final float WIDGET_INSET_Y_DP = 5.5f;
+    /** Zeilenhöhe der App-Übersicht. */
+    static final float DRAWER_ROW_DP = 107f;
+    static final float GLANCE_SP = 18f;
     /** Unschärfe von Symbolen, Widgets und Dock bei voller Kipp-Unschärfe (dp). */
     static final float TILT_BLUR_DP = 18f;
     /** Entsperren wie im Video: Symbole starten 35 % größer, unscharf und unsichtbar. */
@@ -117,8 +137,25 @@ final class LauncherMath {
         return null;
     }
 
-    static int dockSlot(float x, float width) {
-        return cell(x, 0, width / DOCK, DOCK);
+    /** Zeilen für count Einträge. */
+    static int rows(int count, int columns) {
+        return (Math.max(0, count) + columns - 1) / columns;
+    }
+
+    /** Höhe von Suchleiste, Dock und Seitenpunkten über der Navigationsleiste. */
+    static float bottomDp() {
+        return SEARCH_BOTTOM_DP + SEARCH_DP + SEARCH_TOP_DP + DOCK_DP + DOTS_DP;
+    }
+
+    /** Dock-Platz zu einer Position; side = Rand links und rechts. */
+    static int dockSlot(float x, float width, float side) {
+        return cell(x, side, (width - 2 * side) / DOCK, DOCK);
+    }
+
+    /** 0.50: Wert einer App für „oft gestartet“: jeder Start zählt 1 und verliert je Woche die Hälfte. */
+    static float launchScore(float score, long ageMillis) {
+        if (!(score > 0f)) return 0f;
+        return (float) (score * Math.pow(.5, Math.max(0L, ageMillis) / (7.0 * 24 * 3600_000)));
     }
 
     /** Zwei Finger zusammengezogen (wie im Video zum Öffnen der Einstellungen). */
@@ -220,6 +257,31 @@ final class LauncherMath {
     /** Vorschau im Ordner-Symbol: höchstens 4 Mini-Symbole im 2×2-Raster. */
     static int folderPreviewCount(int count) {
         return Math.max(0, Math.min(4, count));
+    }
+
+    /** Durchmesser eines Mini-Symbols im Ordner, Anteil der Symbolgröße. */
+    static final float FOLDER_MINI = .42f;
+
+    /** 0.50: Mitte des i-ten Mini-Symbols gegenüber der Ordner-Mitte (Anteile): 2 nebeneinander, 3 im Dreieck, 4 im Quadrat. */
+    static void folderSpot(int i, int count, float[] out) {
+        float d = .235f;
+        if (count <= 1) {
+            out[0] = out[1] = 0f;
+        } else if (count == 2) {
+            out[0] = i == 0 ? -d : d;
+            out[1] = 0f;
+        } else if (count == 3) {
+            out[0] = i == 0 ? 0f : i == 1 ? -d : d;
+            out[1] = i == 0 ? -.25f : .16f;
+        } else {
+            out[0] = i % 2 == 0 ? -d : d;
+            out[1] = i < 2 ? -d : d;
+        }
+    }
+
+    /** Karte über dem Symbol: Mitte beim Symbol, aber ganz im erlaubten Bereich. Ergebnis: Anfang der Karte. */
+    static int cardStart(float center, int size, int min, int max) {
+        return Math.round(Math.max(min, Math.min(Math.max(min, max - size), center - size / 2f)));
     }
 
     /** Größte Spanne aus einer Pixel-Obergrenze (0 = keine Grenze). */

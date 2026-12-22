@@ -19,10 +19,11 @@ final class IconView extends View {
     AppIndex.App app;
     /** Gesetzt, wenn das Symbol auf einer Startbildschirm-Seite liegt. */
     HomeModel.Item item;
-    /** 0 … 3, wenn das Symbol im Dock liegt, sonst -1. */
+    /** 0 … LauncherMath.DOCK − 1, wenn das Symbol im Dock liegt, sonst -1. */
     int dockSlot = -1;
     private final int iconSize;
     private final float labelGap;
+    private final float labelInset;
     private final Paint iconPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF destination = new RectF();
@@ -46,10 +47,13 @@ final class IconView extends View {
         super(context);
         this.iconSize = iconSize;
         float density = context.getResources().getDisplayMetrics().density;
-        labelGap = 5 * density;
+        labelGap = LauncherMath.LABEL_GAP_DP * density;
+        labelInset = LauncherMath.LABEL_INSET_DP * density;
         text.setColor(Color.WHITE);
-        text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11.5f, context.getResources().getDisplayMetrics()));
+        text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LauncherMath.LABEL_SP, context.getResources().getDisplayMetrics()));
         text.setTextAlign(Paint.Align.CENTER);
+        // Auf Pixel-Handys die Google-Schrift, sonst die Systemschrift
+        text.setTypeface(android.graphics.Typeface.create("google-sans-text", android.graphics.Typeface.NORMAL));
         text.setShadowLayer(3 * density, 0, density, 0x99000000);
         setClickable(true);
         setLongClickable(true);
@@ -59,7 +63,7 @@ final class IconView extends View {
     void bind(AppIndex.App app, boolean showLabel) {
         this.app = app;
         this.showLabel = showLabel;
-        setContentDescription(app == null ? null : app.label);
+        setContentDescription(app == null ? null : app.label.isEmpty() ? "Ordner" : app.label);
         invalidate();
     }
 
@@ -165,7 +169,7 @@ final class IconView extends View {
         canvas.drawBitmap(app.icon, null, destination, iconPaint);
         canvas.restore();
         if (showLabel) {
-            CharSequence label = TextUtils.ellipsize(app.label, text, Math.max(0, getWidth() - 6), TextUtils.TruncateAt.END);
+            CharSequence label = TextUtils.ellipsize(app.label, text, Math.max(0, getWidth() - labelInset), TextUtils.TruncateAt.END);
             canvas.drawText(label, 0, label.length(), getWidth() / 2f,
                     top + iconSize + labelGap + text.getTextSize() * .85f, text);
         }

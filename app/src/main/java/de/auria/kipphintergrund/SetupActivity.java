@@ -433,7 +433,7 @@ public final class SetupActivity extends Activity implements android.hardware.Se
 
     private void buildPagesPanel(LinearLayout p) {
         p.addView(row("Blättern mit Absatz", "Die Seite bleibt erst stehen und blättert dann weich weiter. Aus: folgt dem Finger.",
-                prefSwitch(launcherPrefs, SettingsSheet.DETENT, true)));
+                prefSwitch(launcherPrefs, SettingsSheet.DETENT, SettingsSheet.DETENT_DEFAULT)));
         p.addView(row("Übergangseffekte", "Die neue Seite blendet unscharf ein und wird in der Mitte klar.",
                 prefSwitch(launcherPrefs, SettingsSheet.TRANSITIONS, true)));
         p.addView(row("Hintergrund beim Blättern unscharf", "Braucht mindestens zwei Seiten.",

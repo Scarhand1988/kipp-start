@@ -1,5 +1,19 @@
 # Änderungsverlauf
 
+## 0.50 – Aufbau wie der Pixel-Launcher
+
+- **Raster 5 × 6 und 5 Symbole im Dock** (vorher 4 × 6 und 4). Abstände, Größen und Ränder sind an Bildschirmfotos vom Pixel 10 gemessen. Dock und Spalten stehen genau übereinander.
+- **Runde Symbole mit Namen darunter.** Alte, nicht anpassbare Symbole stehen auf einem weißen Kreis.
+- **Suchleiste unter dem Dock** statt „Suche“ darüber: Antippen öffnet die Google-Suche (ohne Google-App die eigene App-Übersicht), rechts Sprachsuche und, falls installiert, Google Lens.
+- **„Auf einen Blick“:** Datum oben auf der ersten Seite, Antippen öffnet den Kalender. Nur wenn die oberste Reihe dort frei ist; abschaltbar.
+- **Ordner:** dunkler Kreis mit runden Mini-Symbolen (3 im Dreieck, 4 im Quadrat). Geöffnet liegt die Karte über dem Symbol, der Name steht unten. Unbenannte Ordner haben keinen Text mehr.
+- **App-Übersicht:** dunkles Blatt mit Suchfeld, oben eine Reihe oft gestarteter Apps, darunter „Alle Apps“ in 5 Spalten. Gezählt werden nur Starts aus Kipp-Start. Die Zählung bleibt auf dem Handy und kommt nicht in die Sicherung.
+- **Blättern** folgt jetzt von Anfang an dem Finger. „Blättern mit Absatz“ gibt es weiter als Schalter.
+- **Neue Grundeinstellungen** (Namen an, Absatz aus) gelten nur, wenn du den jeweiligen Schalter nie selbst umgelegt hast.
+- **Nichts geht verloren:** Seiten, Ordner, Widgets und Dock bleiben, wo sie sind; rechts kommt eine freie Spalte dazu, im Dock ein freier Platz.
+- **Sicherung:** Dateien aus älteren Versionen lassen sich weiter einlesen. Neue Dateien lehnen ältere App-Versionen ab, weil dort die fünfte Spalte fehlt.
+- Neue automatische Prüfungen (`checks/PixelLayoutCheck`).
+
 ## 0.49 – Bild bleibt auf dem Nullpunkt
 
 - **Wie im Video:** Bild, Symbole, Widgets, Dock und Einstellungsblatt bleiben beim Kippen zusammen im Raum stehen, das Handy kippt davor weg. An der weggekippten Kante bleibt alles an seinem Platz. Die nahe Seite rutscht hinter den Rand, oben und unten entsteht dort ein dunkler Streifen. Bisher klebte alles am Display und wurde nur unscharf.

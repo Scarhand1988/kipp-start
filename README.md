@@ -12,7 +12,8 @@
 
 - **Kipp-Hintergrund:** dein eigenes Foto als Live-Hintergrund. Es bewegt sich beim Neigen flüssig mit und verschwimmt zur Seite hin, die zu dir kippt.
 - **Kipp-Start (eigener Startbildschirm):** Symbole, Widgets und Dock verschwimmen im selben Takt mit dem Hintergrund.
-- **Blättern mit Absatz:** Die Seite bleibt erst stehen, rastet dann aus und blättert von selbst weich weiter. Die neue Seite blendet dabei unscharf ein.
+- **Aufbau wie beim Pixel-Launcher (ab 0.50):** 5 Spalten, runde Symbole mit Namen, Dock mit 5 Plätzen, Suchleiste darunter, Datum auf der ersten Seite.
+- **Blättern mit Absatz (einschaltbar):** Die Seite bleibt erst stehen, rastet dann aus und blättert von selbst weich weiter. Die neue Seite blendet dabei unscharf ein.
 - **Entsperr-Animation:** Nach dem Entsperren kommen die Symbole groß und unscharf herein und setzen sich an ihren Platz.
 - **Startbildschirm-Grundfunktionen:** Seiten, Dock, App-Übersicht mit Suche, Widgets, Ziehen und Ablegen.
 - **Effekt auch auf dem Pixel-Launcher (ab 0.45):** Über eine Bedienungshilfe verschwimmen beim Kippen auch Symbole und Widgets eines anderen Startbildschirms. Während des Kippens ist der Startbildschirm dabei ein Standbild. Einschalten in der App unter Kippen.
@@ -56,8 +57,9 @@ Antippen des Fotos öffnet die Einstellungen: anderes Foto, Bildausschnitt (ein 
 | Geste | Wirkung |
 |---|---|
 | Handy neigen | Hintergrund bewegt sich, alles verschwimmt und wird dunkler |
-| Seitlich wischen | Blättern mit Absatz |
-| Nach oben wischen oder „Suche“ antippen | App-Übersicht mit Suche |
+| Seitlich wischen | Blättern |
+| Nach oben wischen | App-Übersicht mit Suche |
+| Suchleiste antippen | Google-Suche (ohne Google-App die App-Übersicht) |
 | Nach unten wischen | Benachrichtigungen |
 | Symbol lange drücken und ziehen | Verschieben; oben auf „Entfernen“ oder „App-Info“ ablegen |
 | Zwei Finger zusammenziehen oder lange auf eine leere Stelle | Startbildschirm-Einstellungen |
@@ -81,7 +83,7 @@ Die iPhone-Web-App liegt im Ordner `web/`. Ändert sich dort etwas, prüft `web/
 
 ## English
 
-**Kipp-Start** is a home screen and live wallpaper for Android with a tilt effect. Tilt your phone and your wallpaper moves with it. Wallpaper, icons, widgets and dock blur and dim together, and everything turns sharp again when you hold the phone straight. Pages snap with a short detent, and icons fly in after unlocking.
+**Kipp-Start** is a home screen and live wallpaper for Android with a tilt effect. Tilt your phone and your wallpaper moves with it. Wallpaper, icons, widgets and dock blur and dim together, and everything turns sharp again when you hold the phone straight. Icons fly in after unlocking.
 
 - **Download:** [latest release](https://github.com/Scarhand1988/kipp-start/releases/latest) → `Kipp-Start.apk` (Android 12+). Early beta, developed on a Pixel 7.
 - **Setup:** Install the APK. Open the **Kipp-Hintergrund** app and tap “Effekt aktivieren”. It guides you through picking a photo, confirming Kipp-Start as your home app and setting the wallpaper. The app is in German for now.

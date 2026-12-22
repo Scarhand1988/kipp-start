@@ -22,6 +22,8 @@ final class HomeModel {
         static final int FOLDER = 2;
         /** 0.38: eigenes Uhr-Widget (kein fremdes App-Widget, keine Widget-Nummer). */
         static final int CLOCK = 3;
+        /** 0.50: „Auf einen Blick“ – fest in der obersten Reihe der ersten Seite. */
+        static final int GLANCE = 4;
         int type;
         final ArrayList<ComponentName> folder = new ArrayList<>();
         String title = "";
@@ -81,9 +83,16 @@ final class HomeModel {
             return item;
         }
 
+        static Item glance() {
+            Item item = new Item();
+            item.type = GLANCE;
+            item.w = LauncherMath.COLUMNS;
+            return item;
+        }
+
         /** Belegt Platz wie ein Widget: kein Ordner, kein Tausch mit Symbolen. */
         boolean isBlock() {
-            return type == WIDGET || type == CLOCK;
+            return type == WIDGET || type == CLOCK || type == GLANCE;
         }
 
         static Item folder(String title, int page, int x, int y) {
@@ -173,6 +182,8 @@ final class HomeModel {
                     }
                 } else if (item.type == Item.CLOCK) {
                     // nichts weiter: Größe und Platz reichen
+                } else if (item.type == Item.GLANCE) {
+                    item = Item.glance();
                 } else {
                     item.widgetId = o.optInt("widget", -1);
                     if (item.widgetId < 0) continue;
@@ -238,7 +249,7 @@ final class HomeModel {
                 JSONArray apps = new JSONArray();
                 for (ComponentName c : item.folder) apps.put(c.flattenToString());
                 o.put("apps", apps);
-            } else if (item.type != Item.CLOCK) o.put("widget", item.widgetId);
+            } else if (item.type == Item.WIDGET) o.put("widget", item.widgetId);
             list.put(o);
         }
         json.put("items", list);
@@ -285,6 +296,16 @@ final class HomeModel {
             if (item.page == page && item.covers(x, y)) return item;
         }
         return null;
+    }
+
+    Item glance() {
+        for (Item item : items) if (item.type == Item.GLANCE) return item;
+        return null;
+    }
+
+    /** Oberste Reihe der ersten Seite ganz frei? */
+    boolean glanceFits() {
+        return LauncherMath.fits(occupied(0, null), 0, 0, LauncherMath.COLUMNS, 1);
     }
 
     boolean pageEmpty(int page) {
